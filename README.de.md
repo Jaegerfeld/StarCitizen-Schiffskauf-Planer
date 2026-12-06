@@ -43,4 +43,6 @@ Live-Patches, mit den UEX-Preisen je Händler). Die Draufsichten sind eigene Zei
 ## Hinweis
 
 Inoffiziell, nicht mit Cloud Imperium Games verbunden. Star Citizen® ist eine Marke von CIG.
+Alle Quellen mit Bedingungen: [QUELLEN.md](QUELLEN.md). Inoffizielle Fan-Seite, nicht mit Cloud Imperium Games verbunden; Spielinhalte © CIG.
+
 Größtenteils mit KI entwickelt ([Claude Code](https://claude.com/claude-code)). Lizenz: BSD-3-Clause.

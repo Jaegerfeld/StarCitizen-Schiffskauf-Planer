@@ -428,7 +428,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </details>
     <div class="resultbar" aria-live="polite"><span id="count"></span><button class="btn" id="resetBtn" type="button">{{Filter zurücksetzen|Reset filters}}</button></div>
     <div id="content"></div>
-    <footer>{{Inoffiziell, nicht mit Cloud Imperium Games verbunden. Preise sind Community-Meldungen von|Unofficial, not affiliated with Cloud Imperium Games. Prices are community reports from}} <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX</a>. {{Alle Angaben ohne Gewähr.|No guarantee of accuracy.}}</footer>
+    <footer>{{Inoffizielle Fan-Seite, nicht mit Cloud Imperium Games verbunden. Star Citizen® ist eine Marke von CIG; Spielinhalte © CIG. Preise sind Community-Meldungen von|This is an unofficial Fansite, not affiliated with Cloud Imperium Games. Star Citizen® is a trademark of CIG; game content © CIG. Prices are community reports from}} <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX</a>, {{Komponenten von der|components from the}} <a href="https://api.star-citizen.wiki" target="_blank" rel="noopener">Star Citizen Wiki API</a>. {{Alle Angaben ohne Gewähr.|No guarantee of accuracy.}} · <a href="https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer/blob/main/QUELLEN.md" target="_blank" rel="noopener">{{alle Quellen|all sources}}</a></footer>
   </main>
   <aside class="side" id="wishPanel"><h2>{{Merkliste|Wishlist}}</h2><div id="wish"></div></aside>
 </div>
