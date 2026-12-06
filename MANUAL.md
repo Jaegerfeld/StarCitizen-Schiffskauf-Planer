@@ -16,6 +16,7 @@ The planner shows you where each ship sold in game is cheapest and what is sold 
 
 - Filter at the top: **Search**, **System**, **Location**, **Role** and **Max. budget (aUEC)**.
 - Open **More filters** for **Manufacturer**, **Type** and **Min. cargo (SCU)**.
+- A small **UEX: …** below the cargo means UEX differs from the game data. The large number is the game-data value, confirmed by FleetYards.
 - Sort with **Sort by** and the button next to it (**↑ Ascending** / **↓ Descending**). Clicking a column header also sorts, a second click reverses the order.
 - **Show rentals** adds daily rental prices and rental stations.
 - **Reset filters** clears all filters. View and sort order stay.

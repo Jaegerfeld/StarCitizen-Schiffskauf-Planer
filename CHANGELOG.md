@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.17.0] – 2026-12-06
+
+### Hinzugefügt
+- **Laderaum aus den Spieldaten berichtigt.** Wo die Spieldaten (Frachtgitter der Standardausstattung in `Game2.dcb`) und FleetYards.net denselben Laderaum nennen und UEX abweicht, zeigt die Liste den Spielwert und darunter klein den UEX-Wert. Das betrifft zurzeit zwei Schiffe: Crusader A2 Hercules Starlifter (216 statt 234 SCU) und Drake MULE (1 statt 2 SCU). Filter und Sortierung rechnen mit dem Spielwert.
+- Die Berichtigungen stehen in `laderaum_spiel.json`. Sie gelten nur für den Patch, für den sie geprüft sind (4.10.3); bei einem anderen Spielstand setzt der Bau sie aus und warnt.
+
 ## [1.16.2] – 2026-12-06
 
 ### Geändert
