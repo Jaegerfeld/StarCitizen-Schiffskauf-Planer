@@ -42,5 +42,5 @@ including UEX prices per shop). The top views are own drawings made from own scr
 
 ## Disclaimer
 
-All sources with their terms: [QUELLEN.md](QUELLEN.md). This is an unofficial Fansite, not affiliated with Cloud Imperium Games. Star Citizen® is a trademark of CIG; game content © CIG.
+All sources with their terms: [QUELLEN.md](QUELLEN.md). This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.
 Developed largely with AI ([Claude Code](https://claude.com/claude-code)). License: BSD-3-Clause.
