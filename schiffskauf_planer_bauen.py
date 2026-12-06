@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       10.11.2026
-# Geändert:       16.11.2026
+# Geändert:       06.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -17,6 +17,11 @@
 #   erreichbar, entsteht die Seite trotzdem, der Reiter zeigt dann einen Hinweis.
 #   Quelle ist die öffentliche UEX-API (Kauf- und Mietpreise je Terminal,
 #   Fahrzeugstammdaten, Terminals, aktueller Spielstand).
+#   Laderaum-Berichtigung: laderaum_spiel.json nennt Schiffe, bei denen die
+#   Spieldaten (Game2.dcb) und FleetYards.net denselben, von UEX abweichenden
+#   Laderaum nennen. Für sie zeigt die Seite den Spielwert und darunter den
+#   UEX-Wert. Die Tabelle gilt nur für ihren Patch; bei anderem Spielstand
+#   setzt der Bau die Berichtigung aus und warnt.
 #   Erzeugt im Skript-Ordner:
 #     SC_Schiffskauf_Planer.html  die App mit eingebetteten Daten
 #     data.json                   derselbe Datenstand; der Knopf „Neuesten Stand
@@ -51,6 +56,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 OUT_HTML = HERE / "SC_Schiffskauf_Planer.html"
 #: Same data as the page; fetched by the in-app refresh button.
 OUT_JSON = HERE / "data.json"
+#: Hand-kept cargo corrections confirmed by game data and FleetYards.net.
+GAME_CARGO = HERE / "laderaum_spiel.json"
 #: Raw UEX data for offline development (--cache).
 CACHE = HERE / "uex_cache.json"
 #: Base URL of the UEX API.
@@ -105,6 +112,34 @@ def load_raw(use_cache):
     raw = {e: fetch(e) for e in ENDPOINTS}
     CACHE.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
     return raw
+
+
+def apply_game_cargo(data, table):
+    """Replace UEX cargo values by confirmed game values from the correction table.
+
+    A ship keeps its UEX value in ``su`` so the page can show both. A ship whose UEX
+    value already equals the game value stays unchanged. The table only applies to
+    the patch it was checked for.
+
+    Args:
+        data: Data object from build_data(); its ships are changed in place.
+        table: Parsed laderaum_spiel.json (keys ``patch`` and ``schiffe``).
+
+    Returns:
+        Tuple (list of corrected ship names, warning text or None).
+    """
+    if table.get("patch") != data["patch"]:
+        return [], (f"Laderaum-Berichtigung ausgesetzt: Tabelle für Patch {table.get('patch')}, "
+                    f"Daten für {data['patch']}. Bitte laderaum_spiel.json neu prüfen.")
+    fixes = {e["uex_id"]: e["scu"] for e in table.get("schiffe", [])}
+    done = []
+    for ship in data["ships"]:
+        scu = fixes.get(ship["id"])
+        if scu is not None and scu != ship["scu"]:
+            ship["su"] = ship["scu"]
+            ship["scu"] = scu
+            done.append(ship["n"])
+    return done, None
 
 
 def parse_crew(value):
@@ -293,6 +328,9 @@ def main(argv):
     except Exception as e:  # noqa: BLE001
         print(f"FEHLER: UEX-Daten nicht verfügbar: {e}", file=sys.stderr)
         return 1
+    fixed, warn = apply_game_cargo(data, json.loads(GAME_CARGO.read_text(encoding="utf-8")))
+    if warn:
+        print(f"WARNUNG: {warn}", file=sys.stderr)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     try:
         kp_data = kp.build(use_cache="--cache" in argv)
@@ -318,6 +356,8 @@ def main(argv):
     if kp_data:
         print(f"  Komponenten: {len(kp_data['ships'])} Schiffe, "
               f"{sum(len(c) for c in kp_data['catalog'].values())} Teile im Katalog.")
+    if fixed:
+        print(f"  Laderaum aus Spieldaten berichtigt: {', '.join(fixed)}.")
     return 0
 
 
@@ -359,6 +399,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--accent)}
   .name{font-weight:700}
   .sub{font-size:12.5px;color:var(--muted)}
+  .scu-alt{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
   .price{font-weight:700;white-space:nowrap}
   .best{display:inline-block;font-size:11.5px;font-weight:700;color:var(--oktx);background:var(--okbg);border:1px solid var(--okbd);border-radius:6px;padding:0 6px;white-space:nowrap}
   .alts{margin-top:3px;font-size:12.5px;color:var(--muted)}
@@ -452,14 +493,14 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 
 const I18N = {
   de:{all:'Alle',allSys:'Alle Systeme',allLoc:'Alle Standorte',allRole:'Alle Rollen',allMan:'Alle Hersteller',allType:'Schiffe und Fahrzeuge',space:'Nur Raumschiffe',ground:'Nur Bodenfahrzeuge',
-    rent:'Miete/Tag',perDay:' /Tag',rentTag:'Miete',more:n=>`+${n} weitere`,totalBuy:'Summe Kauf',rentSum:'Miete pro Tag',restRent:'Bleibt übrig (inkl. 1 Tag Miete)',missingRent:'Fehlt (inkl. 1 Tag Miete)',rentStat:d=>` · ${d.rlocs.length} Mietstationen, Miete gemeldet ${d.rfrom} bis ${d.rto}`,name:'Name',man:'Hersteller',price:'Preis',loc:'Standort',scu:'Fracht (SCU)',crew:'Crew',len:'Länge (m)',ship:'Schiff',here:'Preis hier',cmp:'Vergleich',asc:'↑ Aufsteigend',desc:'↓ Absteigend',
+    scuAlt:v=>`UEX: ${v}`,scuTip:'Laderaum aus den Spieldaten (von FleetYards bestätigt); UEX meldet einen anderen Wert',rent:'Miete/Tag',perDay:' /Tag',rentTag:'Miete',more:n=>`+${n} weitere`,totalBuy:'Summe Kauf',rentSum:'Miete pro Tag',restRent:'Bleibt übrig (inkl. 1 Tag Miete)',missingRent:'Fehlt (inkl. 1 Tag Miete)',rentStat:d=>` · ${d.rlocs.length} Mietstationen, Miete gemeldet ${d.rfrom} bis ${d.rto}`,name:'Name',man:'Hersteller',price:'Preis',loc:'Standort',scu:'Fracht (SCU)',crew:'Crew',len:'Länge (m)',ship:'Schiff',here:'Preis hier',cmp:'Vergleich',asc:'↑ Aufsteigend',desc:'↓ Absteigend',
     hits:n=>`${n} ${n===1?'Treffer':'Treffer'}`,hitsLoc:(n,l)=>`${n} Angebote an ${l} ${l===1?'Standort':'Standorten'}`,offers:n=>`${n} ${n===1?'Schiff':'Schiffe'}`,from:'ab',cheapest:'günstigster Ort',only:'nur hier',also:'Auch:',
     save:'Merken',saved:'Gemerkt ✓',none:'Keine Schiffe passen zu diesen Filtern.',wishEmpty:'Noch nichts gemerkt. Klicke in der Liste bei einem Schiff auf „Merken“. Hier siehst du dann Summe, Budget und deine Kaufstopps.',
     remove:'Entfernen',total:'Summe',stops:'Kaufstopps',budget:'Budget',rest:'Bleibt übrig',missing:'Fehlt',oneStop:(l,d)=>`Alles auch in ${l} erhältlich${d>0?`, ${money(d)} teurer als die günstigste Verteilung`:''}.`,useOne:'Alles dort kaufen',cheapAll:'Alle auf günstigsten Ort setzen',clear:'Liste leeren',clearAsk:'Merkliste wirklich leeren?',
     search:'Schiff oder Hersteller',budgetPh:'z. B. 5m oder 2.500.000',stat:d=>`${d.ships.length} Fahrzeuge · ${d.locs.length} Standorte · Spielstand ${d.patch} · Preise gemeldet ${d.from} bis ${d.to} · gebaut ${d.generated}`,busy:'Lädt …',loaded:'Stand geladen:',failed:'Laden fehlgeschlagen. Die eingebauten Daten bleiben aktiv.',
     roles:{starter:'Starter',cargo:'Fracht',mining:'Bergbau',salvage:'Bergung',medical:'Medizin',repair:'Reparatur',refuel:'Betankung',exploration:'Erkundung',science:'Forschung',passenger:'Passagiere',racing:'Rennen',military:'Militär',stealth:'Tarnung',bomber:'Bomber',interdiction:'Abfangen',construction:'Bau'}},
   en:{all:'All',allSys:'All systems',allLoc:'All locations',allRole:'All roles',allMan:'All manufacturers',allType:'Ships and vehicles',space:'Spaceships only',ground:'Ground vehicles only',
-    rent:'Rent/day',perDay:' /day',rentTag:'Rental',more:n=>`+${n} more`,totalBuy:'Purchase total',rentSum:'Rent per day',restRent:'Left over (incl. 1 day of rent)',missingRent:'Short by (incl. 1 day of rent)',rentStat:d=>` · ${d.rlocs.length} rental stations, rent reported ${d.rfrom} to ${d.rto}`,name:'Name',man:'Manufacturer',price:'Price',loc:'Location',scu:'Cargo (SCU)',crew:'Crew',len:'Length (m)',ship:'Ship',here:'Price here',cmp:'Comparison',asc:'↑ Ascending',desc:'↓ Descending',
+    scuAlt:v=>`UEX: ${v}`,scuTip:'Cargo from the game data (confirmed by FleetYards); UEX reports a different value',rent:'Rent/day',perDay:' /day',rentTag:'Rental',more:n=>`+${n} more`,totalBuy:'Purchase total',rentSum:'Rent per day',restRent:'Left over (incl. 1 day of rent)',missingRent:'Short by (incl. 1 day of rent)',rentStat:d=>` · ${d.rlocs.length} rental stations, rent reported ${d.rfrom} to ${d.rto}`,name:'Name',man:'Manufacturer',price:'Price',loc:'Location',scu:'Cargo (SCU)',crew:'Crew',len:'Length (m)',ship:'Ship',here:'Price here',cmp:'Comparison',asc:'↑ Ascending',desc:'↓ Descending',
     hits:n=>`${n} ${n===1?'result':'results'}`,hitsLoc:(n,l)=>`${n} offers at ${l} ${l===1?'location':'locations'}`,offers:n=>`${n} ${n===1?'ship':'ships'}`,from:'from',cheapest:'cheapest',only:'only here',also:'Also:',
     save:'Save',saved:'Saved ✓',none:'No ships match these filters.',wishEmpty:'Nothing saved yet. Click “Save” on a ship in the list. You will then see the total, your budget and your buying stops here.',
     remove:'Remove',total:'Total',stops:'Buying stops',budget:'Budget',rest:'Left over',missing:'Short by',oneStop:(l,d)=>`Everything is also sold at ${l}${d>0?`, ${money(d)} more than the cheapest split`:''}.`,useOne:'Buy everything there',cheapAll:'Set all to cheapest location',clear:'Clear list',clearAsk:'Really clear the wishlist?',
@@ -565,7 +606,7 @@ function th(key,label,cls){
 // Name cell shared by both views.
 const nameCell = s => `<td><div class="name">${esc(s.n)}</div><div class="sub">${esc([s.m,...s.r.map(r=>t('roles')[r])].filter(Boolean).join(' · '))}</div></td>`;
 // Attribute cells shared by both views.
-const attrCells = s => `<td class="num">${fmt(s.scu)}</td><td class="num hide-s">${crewText(s.crew)}</td><td class="num hide-s">${s.len?fmt(s.len):'–'}</td>`;
+const attrCells = s => `<td class="num">${fmt(s.scu)}${s.su!=null?`<span class="scu-alt" title="${t('scuTip')}">${t('scuAlt')(fmt(s.su))}</span>`:''}</td><td class="num hide-s">${crewText(s.crew)}</td><td class="num hide-s">${s.len?fmt(s.len):'–'}</td>`;
 
 // Render the view that lists each ship once with its best offer inside the filters.
 function renderShips(){

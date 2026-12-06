@@ -16,6 +16,7 @@ Der Planer zeigt dir, wo jedes ingame kaufbare Schiff am günstigsten ist und wa
 
 - Oben filtern: **Suche**, **System**, **Standort**, **Rolle** und **Budget max. (aUEC)**.
 - **Weitere Filter** aufklappen für **Hersteller**, **Art** und **Fracht mind. (SCU)**.
+- Steht unter der Fracht klein **UEX: …**, weicht UEX von den Spieldaten ab. Die große Zahl ist der Wert aus den Spieldaten, von FleetYards bestätigt.
 - Sortieren mit **Sortieren nach** und dem Knopf daneben (**↑ Aufsteigend** / **↓ Absteigend**). Ein Klick auf eine Spaltenüberschrift sortiert auch, ein zweiter Klick dreht die Richtung um.
 - **Leihschiffe anzeigen** ergänzt Tagesmieten und Mietstationen.
 - **Filter zurücksetzen** leert alle Filter. Ansicht und Sortierung bleiben.

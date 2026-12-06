@@ -39,6 +39,8 @@ Purchase and rental prices, vehicle data and terminals: [UEX](https://uexcorp.sp
 community reports and can lag behind the game, so verify in game before buying.
 Components, slots and key values: [Star Citizen Wiki API](https://api.star-citizen.wiki) (live-patch game data,
 including UEX prices per shop). The top views are own drawings made from own screenshots.
+Cargo corrections (`laderaum_spiel.json`): where the game data (`Game2.dcb`) and [FleetYards.net](https://fleetyards.net)
+agree on a cargo value that differs from UEX, the page shows the game value with the UEX value below it.
 
 ## Disclaimer
 

@@ -39,6 +39,8 @@ Kauf- und Mietpreise, Fahrzeugdaten und Terminals: [UEX](https://uexcorp.space) 
 sind Community-Meldungen und können dem Spiel hinterherhinken, also vor dem Kauf im Spiel gegenprüfen.
 Komponenten, Steckplätze und Kennwerte: [Star Citizen Wiki API](https://api.star-citizen.wiki) (Spieldaten des
 Live-Patches, mit den UEX-Preisen je Händler). Die Draufsichten sind eigene Zeichnungen nach eigenen Screenshots.
+Laderaum-Berichtigung (`laderaum_spiel.json`): Wo die Spieldaten (`Game2.dcb`) und [FleetYards.net](https://fleetyards.net)
+denselben, von UEX abweichenden Laderaum nennen, zeigt die Seite den Spielwert und darunter den UEX-Wert.
 
 ## Hinweis
 
