@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.16.1] – 2026-12-06
+
+### Geändert
+- Quellenangaben nachgezogen: neue Datei `QUELLEN.md` (Daten, Bedingungen, Schriften), aus README und Seitenfuß verlinkt.
+- Fan-Hinweis im Wortlaut der RSI-Nutzungsbedingungen („Inoffizielle Fan-Seite … Spielinhalte © CIG“).
+- Fuß nennt neben UEX auch die Star Citizen Wiki API (Komponenten).
+
 ## [1.16.0] – 2026-11-27
 
 ### Hinzugefügt

@@ -42,5 +42,5 @@ including UEX prices per shop). The top views are own drawings made from own scr
 
 ## Disclaimer
 
-Unofficial, not affiliated with Cloud Imperium Games. Star Citizen® is a trademark of CIG.
+All sources with their terms: [QUELLEN.md](QUELLEN.md). This is an unofficial Fansite, not affiliated with Cloud Imperium Games. Star Citizen® is a trademark of CIG; game content © CIG.
 Developed largely with AI ([Claude Code](https://claude.com/claude-code)). License: BSD-3-Clause.
