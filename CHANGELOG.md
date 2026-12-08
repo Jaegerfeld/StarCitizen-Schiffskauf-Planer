@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.18.0] – 2026-12-08
+
+### Hinzugefügt
+- **Komponenten: Auswahl sortieren.** In der Auswahl eines Steckplatzes steht unter „Nur ingame kaufbare zeigen“ die Zeile „Sortieren nach“. Wählbar sind alle Werte, die die passenden Teile haben (z. B. Kühlung, Strombedarf, IR-Signatur; der Hauptwert ist markiert und Vorgabe), dazu Güte (A–D), Klasse, Preis und Name. Der Knopf daneben kehrt die Reihenfolge um und sagt, wie sie gerade ist („beste zuerst“, „A zuerst“, „günstigste zuerst“ …). Bei Werten, bei denen weniger besser ist (Strombedarf, Signaturen, Anlauf …), steht der kleinste oben. Teile ohne den Wert stehen immer unten. Nach Güte und Klasse sortiert, bekommt jede Gruppe eine Überschrift; innerhalb zählt der Hauptwert. Der sortierte Wert ist in jeder Zeile fett. Die Wahl gilt je Komponententyp und bleibt gespeichert.
+
 ## [1.17.0] – 2026-12-06
 
 ### Hinzugefügt

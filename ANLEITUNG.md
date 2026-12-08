@@ -78,6 +78,7 @@ Ziel: Du baust bei der Hornet Mk II einen anderen Schild ein und findest heraus,
 - Unter jedem Turm und Raketenwerfer steht eine Unterkarte, zum Beispiel für die Raketen. Eine Wahl dort gilt für alle gleichen Plätze darin.
 - Baust du einen anderen Turm oder Raketenwerfer ein, wird die Wahl der Waffen oder Raketen darin zurückgesetzt.
 - Die Auswahl zeigt zuerst nur ingame kaufbare Teile. Entferne den Haken bei **Nur ingame kaufbare zeigen**, um auch Loot, Crafting und Werksteile anderer Varianten zu sehen.
+- **Sortieren nach** ordnet die Auswahl nach einem Wert (Vorgabe: der Hauptwert, z. B. Kühlung), nach Güte, Klasse, Preis oder Name. Der Knopf daneben kehrt die Reihenfolge um. Die Wahl merkt sich der Planer je Komponententyp.
 - **Standard wiederherstellen** setzt einen Steckplatz zurück, **Alles auf Standard** das ganze Schiff.
 - Die Energiebilanz ist vereinfacht: alle Verbraucher außer dem Quantum-Antrieb laufen gleichzeitig, ohne Waffen-Energiepool.
 - Die Draufsicht ist eine eigene, stilisierte Zeichnung und nicht maßstäblich.

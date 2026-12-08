@@ -99,6 +99,8 @@ KP_HTML = r"""
       <h3 id="kp-dtitle">–</h3>
       <p id="kp-dsub"></p>
       <label><input type="checkbox" id="kp-onlybuy" checked> <span class="de">Nur ingame kaufbare zeigen</span><span class="en">Only show parts buyable in game</span></label>
+      <div class="kp-sort"><label for="kp-sortk"><span class="de">Sortieren nach</span><span class="en">Sort by</span></label><select id="kp-sortk"></select>
+        <button type="button" class="btn" id="kp-sortr" aria-pressed="false"></button></div>
       <div class="kp-dbtn">
         <button type="button" class="btn" id="kp-dreset"><span class="de">Standard wiederherstellen</span><span class="en">Restore stock part</span></button>
         <button type="button" class="btn" id="kp-dclose"><span class="de">Schließen</span><span class="en">Close</span></button>
@@ -256,6 +258,13 @@ KP_CSS = r"""
   .kp-dh label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px;cursor:pointer}
   .kp-dh input{width:20px;height:20px;accent-color:var(--accent)}
   .kp-dbtn{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .kp-sort{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+  .kp-sort label{font-size:14px;min-height:0}
+  .kp-sort select{min-height:40px;flex:1 1 150px;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;font-size:14px}
+  .kp-sort .btn{min-height:40px;white-space:nowrap}
+  .kp-grp{margin:10px 2px 0;font-family:var(--disp);font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .kp-grp:first-child{margin-top:2px}
+  .kp-opt .st b{color:var(--ink)}
   .kp-dbtn .btn{min-height:40px}
   .kp-list{overflow:auto;padding:8px 12px 24px;display:flex;flex-direction:column;gap:6px}
   .kp-opt{flex:none;display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;min-height:56px;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font:inherit;cursor:pointer}
@@ -323,7 +332,7 @@ const byUex={}; for(const x of KP.ships) if(x.uex!=null) byUex[x.uex]=x;
 // merk: {shipId:true} for ships whose shopping list is kept as reminders (cockpit only).
 // shop: 'price' (cheapest offer per part) or 'place' (as few places as possible) for the shopping list.
 // have: {shipId:{slotId:uuid}} – swapped parts the player already owns; they stay fitted but leave the shopping list.
-const DB=(()=>{const d=load(KEY)||{}, db={v:3,fit:d.fit||{},last:d.last||null,probe:d.probe||null,merk:d.merk||{},shop:d.shop==='place'?'place':'price',have:d.have||{}};
+const DB=(()=>{const d=load(KEY)||{}, db={v:3,fit:d.fit||{},last:d.last||null,probe:d.probe||null,merk:d.merk||{},shop:d.shop==='place'?'place':'price',have:d.have||{},sort:d.sort&&typeof d.sort==='object'?d.sort:{}};
   // Earlier stands of this tab kept their own ship list (v1: one tick per model, v2: fleet); move it into the shared fleet once.
   const old=Array.isArray(d.fleet)?d.fleet:(d.mine||[]).map(s=>({id:s,slug:s,name:''}));
   const add=old.map(f=>({f,m:model(f.slug)})).filter(x=>x.m&&x.m.uex!=null).map(({f,m})=>({id:f.id,uex:m.uex,model:m.model,name:f.name||''}));
@@ -543,20 +552,55 @@ function openDrawer(id){
     :T(`Passend für diesen Steckplatz (${sideTxt(open)}). Werte im Vergleich zum Standardteil.`,`Fits this slot (${sideTxt(open)}). Values compared with the stock part.`);
   fillList(); highlight(); const d=$k('drawer'); d.classList.add('open'); d.setAttribute('aria-hidden','false'); document.body.classList.add('kp-open'); $k('dx').focus({preventScroll:true});
 }
+/* ---------- sorting the choice ---------- */
+// Per component type the player picks the key (a value, grade, class, price or name) and the direction; both are kept.
+// Values sort best first (less is better for LOWER), grade A first, price cheapest first; parts without the value go last.
+const GRADE={A:1,B:2,C:3,D:4};
+const CLSORD=['Military','Stealth','Competition','Industrial','Civilian'];
+const sortOf=s=>{const o=DB.sort[s.type]||{}; return {k:o.k||MAIN[s.type]||'name',r:!!o.r};};
+function sortKeys(s,list){const ks=[]; const has=k=>list.some(it=>typeof it.stats[k]==='number');
+  const m=MAIN[s.type]; if(m&&STAT[m]&&has(m)) ks.push(m);
+  for(const k in STAT) if(k!==m&&has(k)) ks.push(k);
+  if(list.some(it=>it.grade)) ks.push('grade'); if(list.some(it=>it.cls)) ks.push('cls');
+  ks.push('price','name'); return ks;}
+const sortLbl=k=>k==='grade'?T('Güte (A–D)','Grade (A–D)'):k==='cls'?T('Klasse','Class'):k==='price'?T('Preis','Price'):k==='name'?T('Name','Name'):T(STAT[k][0],STAT[k][1]);
+function dirTxt(k,r){if(k==='grade') return r?T('D zuerst','D first'):T('A zuerst','A first');
+  if(k==='cls') return r?T('Zivil zuerst','Civilian first'):T('Militär zuerst','Military first');
+  if(k==='price') return r?T('teuerste zuerst','dearest first'):T('günstigste zuerst','cheapest first');
+  if(k==='name') return r?'Z–A':'A–Z';
+  return r?T('schwächste zuerst','weakest first'):T('beste zuerst','best first');}
+// Compare by the main value of the slot, best first (tie-breaker for grade and class).
+const mainCmp=(s,a,b)=>{const k=MAIN[s.type]; const x=a.stats[k], y=b.stats[k]; const nx=typeof x==='number', ny=typeof y==='number';
+  if(nx!==ny) return nx?-1:1; if(!nx) return 0; return LOWER.has(k)?x-y:y-x;};
+function sortList(s,list,k,r){const sg=r?-1:1, pr=it=>it.buy?.price;
+  const key=it=>k==='grade'?GRADE[it.grade]:k==='cls'?(CLSORD.indexOf(it.cls)+1||null):k==='price'?pr(it):k==='name'?null:(typeof it.stats[k]==='number'?it.stats[k]:null);
+  list.sort((a,b)=>{if(k==='name') return sg*String(a.name).localeCompare(String(b.name));
+    const x=key(a), y=key(b), nx=x!=null&&x!==undefined, ny=y!=null&&y!==undefined;
+    if(nx!==ny) return nx?-1:1;  // without the value: always last
+    if(nx&&x!==y){const up=k==='grade'||k==='cls'||k==='price'||LOWER.has(k); return sg*(up?x-y:y-x);}
+    return (k==='grade'||k==='cls'?mainCmp(s,a,b):0)||((pr(a)||9e9)-(pr(b)||9e9))||String(a.name).localeCompare(String(b.name));});}
+// Group heading for grade and class, so equal ones read as one block.
+const grpOf=(k,it)=>k==='grade'?(it.grade?T(`Güte ${it.grade}`,`Grade ${it.grade}`):T('ohne Güte','no grade')):k==='cls'?(it.cls?cls(it):T('ohne Klasse','no class')):null;
+function fillSort(s,list){const so=sortOf(s), ks=sortKeys(s,list), k=ks.includes(so.k)?so.k:ks[0];
+  $k('sortk').innerHTML=ks.map(x=>`<option value="${x}"${x===k?' selected':''}>${esc(sortLbl(x))}${x===MAIN[s.type]?T(' (Hauptwert)',' (main value)'):''}</option>`).join('');
+  const b=$k('sortr'); b.textContent='⇅ '+dirTxt(k,so.r); b.setAttribute('aria-pressed',so.r?'true':'false');
+  b.title=T('Reihenfolge umkehren','Reverse the order'); return {k,r:so.r};}
 function fillList(){
   const s=open; const k=MAIN[s.type]; const only=$k('onlybuy').checked; const base=item(stock(s));
   const all=KP.catalog[s.cat||`${s.type}_${s.size}`]||[];
   // Nothing buyable fits (e.g. the Hornet's nose turret, which no shop sells): show every fitting part instead of a dead end.
   let list=all.filter(it=>!only||it.buy||it.uuid===cur(s)); const forced=only&&all.length>0&&!list.some(it=>it.uuid!==cur(s));
   if(forced) list=all.slice();
-  list.sort((a,b)=>((typeof b.stats[k]==='number'?b.stats[k]:0)-(typeof a.stats[k]==='number'?a.stats[k]:0))||((a.buy?.price||9e9)-(b.buy?.price||9e9)));
+  const so=fillSort(s,list); sortList(s,list,so.k,so.r);
   const dl=$k('dlist');
   if(!list.length){dl.innerHTML=`<p class="kp-empty">${T('Keine ingame kaufbare Alternative bekannt. Haken oben entfernen, um auch nicht kaufbare Teile zu sehen (Loot, Crafting, Werksteile anderer Varianten).','No buyable alternative known. Untick the box above to also see parts you cannot buy (loot, crafting, stock parts of other variants).')}</p>`;return;}
+  let lastG=null;
   dl.innerHTML=(forced?`<p class="kp-forced">${T('Für diesen Steckplatz ist kein kaufbares Teil bekannt. Gezeigt werden deshalb alle passenden Teile (Loot, Crafting, Werksteile anderer Varianten).','No buyable part is known for this slot. All fitting parts are shown instead (loot, crafting, stock parts of other variants).')}</p>`:'')+list.map(it=>{
     const sts=Object.entries(it.stats).filter(([kk,v])=>v!=null&&STAT[kk]).map(([kk,v])=>{const b=base?.stats?.[kk]; const d=(typeof v==='number'&&typeof b==='number')?Math.round((v-b)*10)/10:0;
-      const good=LOWER.has(kk)?d<0:d>0; return `${T(STAT[kk][0],STAT[kk][1])} ${fmtK(kk,v)}${STAT[kk][2]}${d?` <span class="kp-d ${good?'up':'down'}">${d>0?'+':''}${fmt(d)}</span>`:''}`}).join(' · ');
+      const good=LOWER.has(kk)?d<0:d>0; const lb=`${T(STAT[kk][0],STAT[kk][1])} ${fmtK(kk,v)}${STAT[kk][2]}`; return `${kk===so.k?`<b>${lb}</b>`:lb}${d?` <span class="kp-d ${good?'up':'down'}">${d>0?'+':''}${fmt(d)}</span>`:''}`}).join(' · ');
     const tags=(it.uuid===stock(s)?`<span class="kp-tag">${T('Standard','Stock')}</span>`:'')+(it.uuid===cur(s)?`<span class="kp-tag on">${T('verbaut','fitted')}</span>`:'');
-    return `<button type="button" class="kp-opt${it.uuid===cur(s)?' cur':''}" data-u="${it.uuid}">
+    const g=grpOf(so.k,it), gh=g!=null&&g!==lastG?`<h4 class="kp-grp">${esc(g)}</h4>`:''; lastG=g;
+    return gh+`<button type="button" class="kp-opt${it.uuid===cur(s)?' cur':''}" data-u="${it.uuid}">
       <span class="on">${esc(it.name)}${tags}</span>
       <span class="op">${it.buy?`<b>${fmt(it.buy.price)} aUEC</b>${esc(it.buy.shop)}`:`<b>–</b>${T('nicht kaufbar','not buyable')}${it.loot?' · Loot':''}${it.craft?' · Crafting':''}`}</span>
       <span class="os">${[it.maker&&it.maker!=='Unknown'?esc(it.maker):'',it.grade?`${T('Güte','Grade')} ${esc(it.grade)}`:'',cls(it)].filter(Boolean).join(' · ')}</span>
@@ -579,6 +623,8 @@ $k('dx').addEventListener('click',closeDrawer);
 // The event path is taken at dispatch, so re-rendered (detached) list items still count as inside.
 document.addEventListener('click',e=>{if(open&&!e.composedPath().some(n=>n.id==='kp-drawer'||n.classList?.contains('kp-card'))) closeDrawer();});
 $k('onlybuy').addEventListener('change',fillList);
+$k('sortk').addEventListener('change',e=>{if(!open) return; const o=sortOf(open); DB.sort[open.type]={k:e.target.value,r:o.k===e.target.value?o.r:false}; persist(); fillList();});
+$k('sortr').addEventListener('click',()=>{if(!open) return; const o=sortOf(open); DB.sort[open.type]={k:$k('sortk').value||o.k,r:!o.r}; persist(); fillList();});
 $k('dreset').addEventListener('click',()=>{delete state[open.id]; if(!open.sub) dropSubs(open.id); changed();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open) closeDrawer();});
 $k('resetall').addEventListener('click',()=>{for(const k in state) delete state[k]; changed();});
