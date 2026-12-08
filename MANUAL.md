@@ -78,6 +78,7 @@ Goal: you fit a different shield to the Hornet Mk II and find out where to buy i
 - Below each turret and missile rack there is a sub-card, for example for the missiles. A choice there applies to all identical mounts inside.
 - If you fit a different turret or missile rack, the choice of weapons or missiles inside it is reset.
 - At first the selection shows only parts you can buy in game. Untick **Only show parts buyable in game** to also see loot, crafting and stock parts of other variants.
+- **Sort by** orders the selection by a value (default: the main value, e.g. cooling), by grade, class, price or name. The button next to it reverses the order. The planner remembers the choice per component type.
 - **Restore stock part** resets one slot, **Reset all to stock** the whole ship.
 - The power balance is simplified: all consumers except the quantum drive run at once, without the weapon power pool.
 - The top view is an own, stylised drawing and not to scale.
