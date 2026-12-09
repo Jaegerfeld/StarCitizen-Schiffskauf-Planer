@@ -399,6 +399,17 @@ def scythe() -> dict:
     return {"viewBox": "15 5 655 1105", "outline": _path(pts, ox, oy), "details": [], "circles": []}
 
 
+def starfarer() -> dict:
+    """MISC Starfarer (and Gemini, same hull), silhouette v1 (left half, mirrored at x = 1718), accepted on
+    09.12.2026."""
+    ox, oy, cx = 1480, 240, 1718
+    left = [(1718, 278), (1690, 282), (1668, 310), (1665, 375), (1620, 375), (1603, 395), (1600, 470), (1555, 470),
+            (1535, 500), (1530, 760), (1550, 800), (1600, 800), (1600, 835), (1560, 835), (1540, 860), (1535, 1020),
+            (1550, 1080), (1580, 1085), (1600, 1100), (1610, 1200), (1625, 1250), (1665, 1250), (1670, 1200),
+            (1718, 1200)]
+    return {"viewBox": "20 8 436 1032", "outline": _sym(left, cx, ox, oy), "details": [], "circles": []}
+
+
 #: Ships of the tab, in display order. Keys are slugs of the Star Citizen Wiki API.
 #: ``short``: display name "[Hersteller] [Schiffsname]" (as UEX ``name_full``; fallback if UEX has no match);
 #: ``anch``: generic mount positions per component type and side (L/R/C list);
@@ -943,6 +954,25 @@ SHIPS: dict[str, dict] = {
             "hardpoint_powerplant_left": {"xy": [228, 800]},
         },
     },
+    "misc-starfarer": {
+        "short": "MISC Starfarer", "sil": starfarer,
+        "anch": {},
+        # Points from the game data (09.12.2026): hardpoints of MISC_Starfarer.cga (4.10.3), scaled by the drawn
+        # length (9.59 px/m, nose y = 278, centre x = 1718). Turrets carry two guns each.
+        "panch": {
+            "hardpoint_sidecannon_left": {"xy": [188, 142], "pos": "nase", "low": True},
+            "hardpoint_sidecannon_right": {"xy": [288, 142], "pos": "nase", "low": True},
+            "hardpoint_front_turret": {"xy": [238, 321], "pos": "oben"},
+            "hardpoint_rear_left_turret": {"xy": [157, 928], "pos": "oben"},
+            "hardpoint_rear_right_turret": {"xy": [319, 928], "pos": "oben"},
+            "hardpoint_radar": {"xy": [237, 80]},
+            "hardpoint_cooler_left": {"xy": [56, 334], "col": "L"},
+            "hardpoint_cooler_right": {"xy": [420, 334], "col": "R"},
+            "hardpoint_shield_generator": {"xy": [238, 514]},
+            "hardpoint_quantum_drive": {"xy": [241, 594]},
+            "hardpoint_powerplant": {"xy": [289, 657]},
+        },
+    },
 }
 
 
@@ -995,5 +1025,9 @@ SHIPS.update({
     "vanguard-sentinel": _variant("vanguard-warden", "Aegis Vanguard Sentinel", add={
         "hardpoint_powerplant_middle": {"xy": [560, 730], "col": "L"},
         "hardpoint_powerplant_rear": {"xy": [640, 730], "col": "R"},
+    }),
+    # Starfarer Gemini: same hull (one .cga); a built-in missile launcher S6 at the fuel intake under the nose.
+    "misc-starfarer-gemini": _variant("misc-starfarer", "MISC Starfarer Gemini", show_fixed=True, add={
+        "hardpoint_fuel_intake": {"xy": [238, 57], "pos": "nase", "low": True},
     }),
 })

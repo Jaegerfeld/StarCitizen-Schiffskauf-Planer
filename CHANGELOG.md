@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.22.0] – 2026-12-09
+
+### Hinzugefügt
+- **Komponenten: MISC Starfarer und Starfarer Gemini**, damit 36 Schiffe. Draufsicht nach eigenem Top-Screenshot, alle Einbauorte aus der Geometrie der Spieldaten (Patch 4.10.3): Seitenkanonen unter der Nase, Frontturm über der Brücke, zwei Hecktürme auf dem hinteren Querträger, je Turm zwei Waffen. Die Gemini hat denselben Rumpf und zusätzlich einen fest verbauten Raketenwerfer (S6) am Tankstutzen unter der Nase; ihr Frontturm trägt S5 statt S4. Ein Schiffsbild fehlt noch (kein Seiten-Screenshot).
+
 ## [1.21.0] – 2026-12-09
 
 ### Hinzugefügt
