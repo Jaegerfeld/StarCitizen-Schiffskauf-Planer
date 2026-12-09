@@ -410,6 +410,16 @@ def starfarer() -> dict:
     return {"viewBox": "20 8 436 1032", "outline": _sym(left, cx, ox, oy), "details": [], "circles": []}
 
 
+def asgard() -> dict:
+    """Anvil Asgard, silhouette v1 (left half, mirrored at x = 1710), accepted on 09.12.2026."""
+    ox, oy, cx = 1270, 220, 1710
+    left = [(1710, 251), (1678, 253), (1667, 303), (1591, 300), (1578, 326), (1530, 450), (1500, 450), (1428, 448),
+            (1422, 553), (1511, 553), (1522, 587), (1378, 648), (1372, 742), (1528, 781), (1567, 798), (1428, 870),
+            (1394, 862), (1300, 864), (1300, 987), (1394, 998), (1422, 998), (1572, 1048), (1572, 1176),
+            (1417, 1198), (1417, 1259), (1578, 1259), (1633, 1314), (1710, 1314)]
+    return {"viewBox": "0 1 880 1123", "outline": _sym(left, cx, ox, oy), "details": [], "circles": []}
+
+
 #: Ships of the tab, in display order. Keys are slugs of the Star Citizen Wiki API.
 #: ``short``: display name "[Hersteller] [Schiffsname]" (as UEX ``name_full``; fallback if UEX has no match);
 #: ``anch``: generic mount positions per component type and side (L/R/C list);
@@ -971,6 +981,36 @@ SHIPS: dict[str, dict] = {
             "hardpoint_shield_generator": {"xy": [238, 514]},
             "hardpoint_quantum_drive": {"xy": [241, 594]},
             "hardpoint_powerplant": {"xy": [289, 657]},
+        },
+    },
+    "asgard": {
+        "short": "Anvil Asgard", "sil": asgard, "show_fixed": True,
+        "anch": {},
+        # Points from the game data (09.12.2026): hardpoints of anvl_asgard.cga (4.10.3), 21.88 px/m. Turret guns
+        # (pilot and bottom turret) spread +-0.8 m around the turret; coinciding components moved apart.
+        "panch": {
+            "hardpoint_left": {"xy": [423, 94], "pos": "nase"},
+            "hardpoint_right": {"xy": [458, 94], "pos": "nase"},
+            "hardpoint_weapon_left": {"xy": [422, 216], "pos": "unten", "low": True},
+            "hardpoint_weapon_right": {"xy": [458, 216], "pos": "unten", "low": True},
+            "hardpoint_weapon_top_right_1": {"xy": [338, 222], "pos": "oben"},
+            "hardpoint_weapon_top_right_2": {"xy": [372, 222], "pos": "oben"},
+            "hardpoint_weapon_top_left_2": {"xy": [508, 222], "pos": "oben"},
+            "hardpoint_weapon_top_left_1": {"xy": [542, 222], "pos": "oben"},
+            "hardpoint_turret_top": {"xy": [440, 507], "pos": "oben"},
+            "hardpoint_turret_door_left": {"xy": [288, 464], "col": "L"},
+            "hardpoint_turret_door_right": {"xy": [592, 464], "col": "R"},
+            "hardpoint_powerplant_left": {"xy": [318, 293], "col": "L"},
+            "hardpoint_powerplant_right": {"xy": [562, 292], "col": "R"},
+            "hardpoint_shield_generator_left": {"xy": [291, 315], "col": "L"},
+            "hardpoint_shield_generator_right": {"xy": [589, 314], "col": "R"},
+            "hardpoint_cooler_left": {"xy": [318, 368], "col": "L"},
+            "hardpoint_cooler_right": {"xy": [562, 368], "col": "R"},
+            "hardpoint_quantum_drive": {"xy": [440, 293]},
+            "hardpoint_radar": {"xy": [575, 602], "col": "R"},
+            "hardpoint_shield_generator_rear_left": {"xy": [577, 629], "col": "R"},
+            "hardpoint_shield_generator_rear_right": {"xy": [577, 665], "col": "R"},
+            "hardpoint_cooler_rear": {"xy": [303, 665], "col": "L"},
         },
     },
 }
