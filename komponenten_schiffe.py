@@ -871,3 +871,56 @@ SHIPS: dict[str, dict] = {
         },
     },
 }
+
+
+def _variant(base: str, short: str, drop: tuple = (), add: dict | None = None, **over) -> dict:
+    """Entry of a variant that shares hull and top view with ``base``.
+
+    Args:
+        base: Slug of the ship already marked.
+        short: Display name of the variant.
+        drop: Ports of the base the variant does not have.
+        add: Port positions only the variant has, or that sit elsewhere on it.
+        **over: Other keys to replace (``extra``, ``siblings`` …).
+
+    Returns:
+        The variant's entry; picture and silhouette are those of the base.
+    """
+    cfg = {**SHIPS[base], "short": short, "img": SHIPS[base].get("img", base)}
+    cfg["panch"] = {k: v for k, v in SHIPS[base]["panch"].items() if k not in drop} | (add or {})
+    return cfg | over
+
+
+# Variants on the hull of a ship already marked (09.12.2026). Same top view and same port names as the
+# base: checked against the hardpoint positions in the game data (4.10.3). Variants with another hull
+# (F7A/F7C-M Mk II, Freelancer MAX, Cutlass Black/Blue/Steel) wait for their own top screenshots.
+SHIPS.update({
+    "f7c-r-hornet-tracker-mk-ii": _variant("f7c-hornet-mk-ii", "Anvil F7C-R Hornet Tracker Mk II"),
+    "f7c-s-hornet-ghost-mk-ii": _variant("f7c-hornet-mk-ii", "Anvil F7C-S Hornet Ghost Mk II"),
+    "f8c-lightning-executive-edition": _variant("f8c-lightning", "Anvil F8C Lightning Executive Edition"),
+    "c8-pisces": _variant("c8x-pisces-expedition", "Anvil C8 Pisces",
+                          drop=("hardpoint_weapon_gun_wing_left", "hardpoint_weapon_gun_wing_right")),
+    # Freelancer MIS: two launchers on top of the hull (MISC_Freelancer_MIS.cga, same scale as the base).
+    "misc-freelancer-mis": _variant("misc-freelancer", "MISC Freelancer MIS", add={
+        "hardpoint_weapon_missilelauncher_left": {"xy": [374, 681], "pos": "oben"},
+        "hardpoint_weapon_missilelauncher_right": {"xy": [466, 681], "pos": "oben"},
+    }),
+    # Freelancer DUR: no inner racks, instead one behind each outer rack (MISC_Freelancer_DUR.cga).
+    "misc-freelancer-dur": _variant("misc-freelancer", "MISC Freelancer DUR",
+        drop=("hardpoint_weapon_missilerack_left_wing_inner", "hardpoint_weapon_missilerack_right_wing_inner"),
+        add={"hardpoint_weapon_missilerack_left_wing_outer_back": {"xy": [100, 1067], "pos": "unten", "low": True},
+             "hardpoint_weapon_missilerack_right_wing_outer_back": {"xy": [740, 1067], "pos": "unten", "low": True}}),
+    # Vanguard Hoplite: no rear racks (AEGS_Vanguard_Hoplite.cga; nose, turret and inner racks as the Warden).
+    "vanguard-hoplite": _variant("vanguard-warden", "Aegis Vanguard Hoplite",
+                                 drop=("hardpoint_weapon_missilerack_left_rear", "hardpoint_weapon_missilerack_right_rear")),
+    # Vanguard Harbinger: one turret gun less, a bomb bay launcher right of the centre line under the hull
+    # (AEGS_Vanguard.cga: x +2.4 m, between turret and rear racks; placed relative to the marked racks).
+    "vanguard-harbinger": _variant("vanguard-warden", "Aegis Vanguard Harbinger", drop=("turret_right",), add={
+        "hardpoint_weapon_missilelauncher": {"xy": [727, 455], "pos": "unten", "low": True},
+    }),
+    # Vanguard Sentinel: a second power plant, in the data the right twin of the middle one.
+    "vanguard-sentinel": _variant("vanguard-warden", "Aegis Vanguard Sentinel", add={
+        "hardpoint_powerplant_middle": {"xy": [560, 730], "col": "L"},
+        "hardpoint_powerplant_rear": {"xy": [640, 730], "col": "R"},
+    }),
+})
