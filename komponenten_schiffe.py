@@ -374,6 +374,31 @@ def prospector() -> dict:
     return {"viewBox": "5 5 734 1160", "outline": _sym(left, cx, ox, oy), "details": det, "circles": []}
 
 
+def super_hornet() -> dict:
+    """Anvil F7C-M Super Hornet Mk II, silhouette v1 (left half, mirrored at x = 1722; wings swept back as
+    parked), accepted on 09.12.2026."""
+    ox, oy, cx = 1300, 290, 1722
+    left = [(1722, 330), (1700, 345), (1676, 400), (1668, 530), (1655, 555), (1600, 590), (1565, 640),
+            (1552, 720), (1550, 770), (1365, 955), (1372, 968), (1425, 985), (1585, 870), (1590, 1200),
+            (1540, 1240), (1565, 1300), (1600, 1300), (1618, 1180), (1722, 1180)]
+    return {"viewBox": "35 10 774 1030", "outline": _sym(left, cx, ox, oy), "details": [],
+            "circles": [[cx - ox, 730 - oy, 95]]}
+
+
+def scythe() -> dict:
+    """Vanduul Scythe, silhouette v1 (whole outline: large wing on the right, gun boom on the left),
+    accepted on 09.12.2026."""
+    ox, oy = 1500, 160
+    pts = [(1728, 588), (1752, 605), (1770, 660), (1785, 740), (1830, 760), (1880, 750), (1955, 735),
+           (1970, 600), (1965, 400), (1975, 215), (2010, 195), (2045, 210), (2070, 210), (2100, 330),
+           (2125, 480), (2135, 640), (2140, 830), (2130, 930), (2080, 930), (2030, 960), (1960, 1010),
+           (1880, 1050), (1855, 1000), (1855, 1140), (1840, 1230), (1760, 1240), (1735, 1180),
+           (1700, 1240), (1640, 1240), (1625, 1150), (1615, 930), (1600, 860), (1560, 880), (1545, 830),
+           (1545, 650), (1560, 600), (1575, 460), (1580, 400), (1600, 395), (1605, 460), (1605, 600),
+           (1620, 720), (1660, 780), (1690, 760), (1700, 660), (1710, 610)]
+    return {"viewBox": "15 5 655 1105", "outline": _path(pts, ox, oy), "details": [], "circles": []}
+
+
 #: Ships of the tab, in display order. Keys are slugs of the Star Citizen Wiki API.
 #: ``short``: display name "[Hersteller] [Schiffsname]" (as UEX ``name_full``; fallback if UEX has no match);
 #: ``anch``: generic mount positions per component type and side (L/R/C list);
@@ -868,6 +893,54 @@ SHIPS: dict[str, dict] = {
             "hardpoint_cooler": {"xy": [372, 500]},
             "hardpoint_power_plant": {"xy": [372, 900]},
             "hardpoint_quantum_drive": {"xy": [372, 1020]},
+        },
+    },
+    "f7c-m-super-hornet-mk-ii": {
+        "short": "Anvil F7C-M Super Hornet Mk II", "sil": super_hornet,
+        "anch": {},
+        # Points from the game data (09.12.2026): hardpoints of anvl_hornet_f7cm_mk2.cga and its ball turret
+        # (4.10.3), scaled by the drawn length (40.0 px/m, nose y = 330, centre x = 1722). The screenshot shows
+        # the wings swept back, so the wing guns sit at 2/3 of the drawn wing (2/3 of the half span in the data).
+        # Quantum drive and power plant share a spot in the data and are drawn apart.
+        "panch": {
+            "hardpoint_weapon_nose": {"xy": [422, 165], "pos": "nase", "low": True},
+            "hardpoint_weapon_left_wing": {"xy": [190, 560], "pos": "unten", "low": True},
+            "hardpoint_weapon_right_wing": {"xy": [654, 560], "pos": "unten", "low": True},
+            "hardpoint_weapon_center": {"xy": [422, 493], "pos": "oben"},
+            "hardpoint_weapon_left": {"xy": [391, 498], "pos": "oben"},
+            "hardpoint_weapon_right": {"xy": [453, 498], "pos": "oben"},
+            "hardpoint_missile_rack_left": {"xy": [411, 500], "pos": "unten", "low": True},
+            "hardpoint_missile_rack_right": {"xy": [434, 500], "pos": "unten", "low": True},
+            "hardpoint_radar": {"xy": [442, 154]},
+            "hardpoint_shield_generator_left": {"xy": [292, 474], "col": "L"},
+            "hardpoint_shield_generator_right": {"xy": [552, 474], "col": "R"},
+            "hardpoint_shield_generator_center": {"xy": [422, 368]},
+            "hardpoint_cooler_left": {"xy": [332, 394], "col": "L"},
+            "hardpoint_cooler_right": {"xy": [512, 394], "col": "R"},
+            "hardpoint_quantum_drive": {"xy": [422, 630]},
+            "hardpoint_power_plant": {"xy": [422, 690]},
+        },
+    },
+    "vanduul-scythe": {
+        "short": "Vanduul Scythe", "sil": scythe, "show_fixed": True,
+        "anch": {},
+        # Points from the game data (09.12.2026): hardpoints of VNCL_Scythe.cga (4.10.3), scaled by the drawn
+        # length (32.0 px/m, tip of the right wing y = 205, centre x = 1716). Guns and racks are built in.
+        # Quantum drive and power plant share a spot in the data and are drawn apart.
+        "panch": {
+            "hardpoint_gun_nose_left": {"xy": [197, 470], "pos": "nase", "low": True},
+            "hardpoint_gun_nose_right": {"xy": [235, 470], "pos": "nase", "low": True},
+            "hardpoint_gun_wing_left": {"xy": [81, 554], "pos": "oben"},
+            "hardpoint_gun_wing_right": {"xy": [481, 235], "pos": "unten", "low": True},
+            "hardpoint_missile_rack_left": {"xy": [66, 645], "pos": "unten", "low": True},
+            "hardpoint_missile_rack_right": {"xy": [547, 593], "pos": "oben"},
+            "hardpoint_radar": {"xy": [216, 497]},
+            "hardpoint_shield_generator": {"xy": [248, 665], "col": "R"},
+            "hardpoint_shield_generator_02": {"xy": [184, 665], "col": "L"},
+            "hardpoint_cooler_left": {"xy": [139, 733], "col": "L"},
+            "hardpoint_cooler_right": {"xy": [342, 733], "col": "R"},
+            "hardpoint_quantum_drive": {"xy": [228, 740]},
+            "hardpoint_powerplant_left": {"xy": [228, 800]},
         },
     },
 }

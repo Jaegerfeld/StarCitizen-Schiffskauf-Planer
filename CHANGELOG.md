@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.21.0] – 2026-12-09
+
+### Hinzugefügt
+- **Komponenten: Anvil F7C-M Super Hornet Mk II und Vanduul Scythe**, damit 34 Schiffe. Die ersten Schiffe, die nur nach einem eigenen Top-Screenshot entstehen: Die Draufsicht ist danach gezeichnet, alle Einbauorte kommen aus der Geometrie der Spieldaten (Patch 4.10.3), maßstäblich zur gezeichneten Länge. Ein Schiffsbild fehlt beiden noch (kein Seiten-Screenshot).
+- Super Hornet: Nasenturm, zwei Flügelwaffen, Kugelturm oben mit zwei Waffen und Raketenträger, zwei feste Raketenträger im Schacht darunter. Im Screenshot sind die Flügel nach hinten geklappt (geparkt); die Flügelwaffen sitzen deshalb auf zwei Dritteln des gezeichneten Flügels, wie in den Daten auf zwei Dritteln der Spannweite.
+- Scythe: asymmetrisch gezeichnet (großer Flügel rechts, schmaler Ausleger links). Waffen und Raketenträger sind fest verbaut; tauschbar sind Komponenten und Raketen.
+
 ## [1.20.0] – 2026-12-09
 
 ### Hinzugefügt
