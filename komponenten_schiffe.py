@@ -830,17 +830,18 @@ SHIPS: dict[str, dict] = {
     "misc-freelancer": {
         "short": "MISC Freelancer", "sil": freelancer,
         "anch": {},
-        # Marked by the author 09.12.2026: 1/2 side cannons (fixed double mounts), 3 rear turret,
-        # 4/6 inner and 5/7 outer racks under the wings.
+        # Weapon points from the game data (09.12.2026): hardpoint positions of MISC_Freelancer.cga
+        # (4.10.3), scaled by the length of the outline (30.8 px/m, nose y = 150, centre x = 1720).
+        # Turret weapons sit at hardpoint_rear_turret (the turret's own file holds the guns).
         "panch": {
-            "hardpoint_sidecannon_left": {"xy": [260, 470]},
-            "hardpoint_sidecannon_right": {"xy": [580, 470]},
-            "turret_left": {"xy": [420, 990], "pos": "oben"},
-            "turret_right": {"xy": [420, 990], "pos": "oben"},
-            "hardpoint_weapon_missilerack_left_wing_inner": {"xy": [180, 840], "pos": "unten", "low": True},
-            "hardpoint_weapon_missilerack_left_wing_outer": {"xy": [120, 930], "pos": "unten", "low": True},
-            "hardpoint_weapon_missilerack_right_wing_inner": {"xy": [660, 840], "pos": "unten", "low": True},
-            "hardpoint_weapon_missilerack_right_wing_outer": {"xy": [720, 930], "pos": "unten", "low": True},
+            "hardpoint_sidecannon_left": {"xy": [301, 489]},
+            "hardpoint_sidecannon_right": {"xy": [539, 489]},
+            "turret_left": {"xy": [420, 1004], "pos": "oben"},
+            "turret_right": {"xy": [420, 1004], "pos": "oben"},
+            "hardpoint_weapon_missilerack_left_wing_inner": {"xy": [137, 901], "pos": "unten", "low": True},
+            "hardpoint_weapon_missilerack_left_wing_outer": {"xy": [100, 944], "pos": "unten", "low": True},
+            "hardpoint_weapon_missilerack_right_wing_inner": {"xy": [703, 901], "pos": "unten", "low": True},
+            "hardpoint_weapon_missilerack_right_wing_outer": {"xy": [740, 944], "pos": "unten", "low": True},
             "hardpoint_radar": {"xy": [420, 150]},
             "hardpoint_shield_generator": {"xy": [420, 600]},
             "hardpoint_shield_generator_02": {"xy": [370, 680], "col": "L"},
