@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       26.11.2026
+# Geändert:       09.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -321,6 +321,57 @@ def reclaimer() -> dict:
         det += [_path(side([(1590, 465), (1590, 665)]), ox, oy, False),                 # arm roots
                 _path(side([(1586, 700), (1586, 821)]), ox, oy, False)]
     return {"viewBox": "50 40 725 1190", "outline": _sym(left, cx, ox, oy), "details": det, "circles": []}
+
+def nomad() -> dict:
+    """Consolidated Outland Nomad, silhouette v1 (left half, mirrored at x = 1725), accepted on 09.12.2026."""
+    ox, oy, cx = 1300, 250, 1725
+    left = [(1725, 295), (1708, 295), (1702, 352), (1600, 350), (1355, 655), (1395, 870), (1450, 820),
+            (1550, 1055), (1408, 1390), (1425, 1395), (1560, 1120), (1562, 1340), (1575, 1340),
+            (1600, 1180), (1630, 1250), (1725, 1250)]
+    det = [_path([(1630, 940), (1820, 940), (1820, 1250), (1630, 1250)], ox, oy)]        # cargo deck
+    for side in (lambda p: p, lambda p: _mirror(p, cx)):
+        det.append(_path(side([(1600, 350), (1550, 1055)]), ox, oy, False))             # hull edge
+    return {"viewBox": "25 15 800 1160", "outline": _sym(left, cx, ox, oy), "details": det, "circles": []}
+
+
+def star_runner() -> dict:
+    """Crusader Mercury Star Runner, silhouette v1 (whole outline: cockpit block left of the centre,
+    hull right), accepted on 09.12.2026."""
+    ox, oy = 1150, 60
+    pts = [(1690, 108), (1755, 108), (1765, 128), (1905, 212), (1935, 380), (1950, 440), (2000, 560),
+           (2060, 690), (2230, 755), (2235, 800), (2200, 1010), (2130, 1120), (2060, 1170), (2020, 1190),
+           (2010, 1270), (1960, 1300), (1790, 1340), (1650, 1340), (1480, 1300), (1430, 1260), (1420, 1190),
+           (1370, 1170), (1300, 1110), (1230, 920), (1210, 770), (1215, 745), (1360, 680), (1450, 450),
+           (1480, 355), (1485, 270), (1570, 270), (1575, 330), (1650, 330), (1665, 130)]
+    det = [_path([(1665, 545), (1755, 545), (1755, 640), (1665, 640)], ox, oy),          # hatch
+           _path([(1665, 730), (1765, 730), (1765, 900), (1665, 900)], ox, oy)]          # turret well
+    return {"viewBox": "30 18 1085 1292", "outline": _path(pts, ox, oy), "details": det,
+            "circles": [[1848 - ox, 612 - oy, 48]]}
+
+
+def freelancer() -> dict:
+    """MISC Freelancer, silhouette v1 (left half, mirrored at x = 1720), accepted on 09.12.2026."""
+    ox, oy, cx = 1300, 100, 1720
+    left = [(1720, 150), (1675, 165), (1655, 260), (1648, 400), (1600, 480), (1592, 640), (1580, 690),
+            (1495, 695), (1490, 880), (1375, 1030), (1370, 1225), (1440, 1255), (1495, 1200), (1570, 1195),
+            (1590, 1100), (1615, 1100), (1620, 1230), (1670, 1275), (1720, 1280)]
+    det = [_path([(1690, 1040), (1750, 1040), (1750, 1130), (1690, 1130)], ox, oy)]      # rear turret
+    for side in (lambda p: p, lambda p: _mirror(p, cx)):
+        det.append(_path(side([(1580, 690), (1580, 1195)]), ox, oy, False))             # nacelle seam
+    return {"viewBox": "40 20 760 1190", "outline": _sym(left, cx, ox, oy), "details": det,
+            "circles": [[cx - ox, 545 - oy, 40]]}
+
+
+def prospector() -> dict:
+    """MISC Prospector, silhouette v1 (left half, mirrored at x = 1722), accepted on 09.12.2026."""
+    ox, oy, cx = 1350, 200, 1722
+    left = [(1722, 235), (1660, 250), (1615, 300), (1605, 450), (1570, 510), (1520, 515), (1518, 560),
+            (1560, 575), (1600, 610), (1500, 630), (1495, 870), (1610, 880), (1590, 935), (1490, 935),
+            (1440, 915), (1385, 940), (1390, 1010), (1440, 1060), (1480, 1060), (1500, 1015), (1560, 1010),
+            (1565, 1240), (1610, 1320), (1722, 1335)]
+    det = [_path([(1680, 270), (1764, 270), (1764, 600), (1680, 600)], ox, oy),          # canopy spine
+           _path([(1640, 900), (1804, 900), (1804, 1000), (1640, 1000)], ox, oy)]        # cargo frame
+    return {"viewBox": "5 5 734 1160", "outline": _sym(left, cx, ox, oy), "details": det, "circles": []}
 
 
 #: Ships of the tab, in display order. Keys are slugs of the Star Citizen Wiki API.
@@ -730,6 +781,92 @@ SHIPS: dict[str, dict] = {
             "hardpoint_shield_generator_01": {"xy": [412, 470]},
             "hardpoint_cooler_01": {"xy": [412, 660]},
             "hardpoint_quantum_drive": {"xy": [412, 900]},
+        },
+    },
+    "nomad": {
+        "short": "Consolidated Outland Nomad", "sil": nomad,
+        "anch": {},
+        # Marked by the author 09.12.2026: 1/2 guns on top amidships, 3 gun under the nose, 4/5 built-in racks
+        # under the wings. The tractor remote turret (6) is not swappable in the data and gets no card.
+        "panch": {
+            "hardpoint_weapon_top_left": {"xy": [390, 580], "pos": "oben"},
+            "hardpoint_weapon_top_right": {"xy": [460, 580], "pos": "oben"},
+            "hardpoint_weapon_bottom": {"xy": [425, 65], "pos": "nase", "low": True},
+            "hardpoint_missiles_wing_left": {"xy": [120, 390], "pos": "unten", "low": True},
+            "hardpoint_missiles_wing_right": {"xy": [730, 390], "pos": "unten", "low": True},
+            "hardpoint_radar": {"xy": [425, 170]},
+            "hardpoint_shield_generator_01": {"xy": [360, 310], "col": "L"},
+            "hardpoint_shield_generator_02": {"xy": [490, 310], "col": "R"},
+            "hardpoint_shield_generator_03": {"xy": [425, 370]},
+            "hardpoint_cooler_left": {"xy": [340, 470], "col": "L"},
+            "hardpoint_cooler_right": {"xy": [510, 470], "col": "R"},
+            "hardpoint_power_plant": {"xy": [425, 510]},
+            "hardpoint_quantum_drive": {"xy": [425, 850]},
+        },
+    },
+    "crus-star-runner": {
+        "short": "Crusader Mercury Star Runner", "sil": star_runner,
+        "anch": {},
+        # Marked by the author 09.12.2026: 1/2 nose guns in the fixed double mount under the nose (one port),
+        # 3 top and 4 bottom turret, 5/6 left and 7/8 right racks side by side under the wings. Inner/outer
+        # after the front view: 5 and 7 inner (pairs fitted alike); the top view writes "56" left to right.
+        "panch": {
+            "hardpoint_front_turret": {"xy": [560, 65], "pos": "nase", "low": True},
+            "hardpoint_turret_top_seat": {"xy": [565, 760], "pos": "oben"},
+            "hardpoint_turret_bottom_seat": {"xy": [565, 855], "pos": "unten", "low": True},
+            "hardpoint_missilerack_left_01": {"xy": [295, 645], "pos": "unten", "low": True},
+            "hardpoint_missilerack_left_02": {"xy": [245, 645], "pos": "unten", "low": True},
+            "hardpoint_missilerack_right_01": {"xy": [845, 645], "pos": "unten", "low": True},
+            "hardpoint_missilerack_right_02": {"xy": [895, 645], "pos": "unten", "low": True},
+            "hardpoint_radar_pilot": {"xy": [560, 190]},
+            "hardpoint_shield_generator_left": {"xy": [450, 540], "col": "L"},
+            "hardpoint_cooler_left": {"xy": [410, 840], "col": "L"},
+            "hardpoint_cooler_right": {"xy": [730, 840], "col": "R"},
+            "hardpoint_power_plant_left": {"xy": [470, 990], "col": "L"},
+            "hardpoint_power_plant_right": {"xy": [660, 990], "col": "R"},
+            "hardpoint_quantum_drive": {"xy": [565, 1140]},
+        },
+    },
+    "misc-freelancer": {
+        "short": "MISC Freelancer", "sil": freelancer,
+        "anch": {},
+        # Marked by the author 09.12.2026: 1/2 side cannons (fixed double mounts), 3 rear turret,
+        # 4/6 inner and 5/7 outer racks under the wings.
+        "panch": {
+            "hardpoint_sidecannon_left": {"xy": [260, 470]},
+            "hardpoint_sidecannon_right": {"xy": [580, 470]},
+            "turret_left": {"xy": [420, 990], "pos": "oben"},
+            "turret_right": {"xy": [420, 990], "pos": "oben"},
+            "hardpoint_weapon_missilerack_left_wing_inner": {"xy": [180, 840], "pos": "unten", "low": True},
+            "hardpoint_weapon_missilerack_left_wing_outer": {"xy": [120, 930], "pos": "unten", "low": True},
+            "hardpoint_weapon_missilerack_right_wing_inner": {"xy": [660, 840], "pos": "unten", "low": True},
+            "hardpoint_weapon_missilerack_right_wing_outer": {"xy": [720, 930], "pos": "unten", "low": True},
+            "hardpoint_radar": {"xy": [420, 150]},
+            "hardpoint_shield_generator": {"xy": [420, 600]},
+            "hardpoint_shield_generator_02": {"xy": [370, 680], "col": "L"},
+            "hardpoint_shield_generator_03": {"xy": [470, 680], "col": "R"},
+            "hardpoint_cooler": {"xy": [370, 780], "col": "L"},
+            "hardpoint_cooler_02": {"xy": [470, 780], "col": "R"},
+            "hardpoint_powerplant_01": {"xy": [370, 880], "col": "L"},
+            "hardpoint_powerplant_02": {"xy": [470, 880], "col": "R"},
+            "hardpoint_quantum_drive": {"xy": [420, 1100]},
+        },
+    },
+    "misc-prospector": {
+        "short": "MISC Prospector", "sil": prospector,
+        "anch": {},
+        # Marked by the author 09.12.2026: 1/2 guns under the nose, 3 mining laser on the arm under the nose.
+        "panch": {
+            "hardpoint_weapon_left": {"xy": [280, 100], "pos": "nase", "low": True},
+            "hardpoint_weapon_right": {"xy": [464, 100], "pos": "nase", "low": True},
+            "hardpoint_mining_laser": {"xy": [372, 52], "pos": "nase", "low": True},
+            "hardpoint_radar": {"xy": [372, 200]},
+            "hardpoint_shield_generator": {"xy": [372, 320]},
+            "hardpoint_shield_generator_B": {"xy": [310, 360], "col": "L"},
+            "hardpoint_shield_generator_C": {"xy": [434, 360], "col": "R"},
+            "hardpoint_cooler": {"xy": [372, 500]},
+            "hardpoint_power_plant": {"xy": [372, 900]},
+            "hardpoint_quantum_drive": {"xy": [372, 1020]},
         },
     },
 }
