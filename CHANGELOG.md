@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.19.1] – 2026-12-09
+
+### Geändert
+- **Freelancer: Einbauorte der Waffen aus den Spieldaten.** Seitenkanonen, Heckturm und die vier Flügelracks sitzen jetzt dort, wo die Geometrie des Schiffs (Patch 4.10.3) ihre Befestigungspunkte nennt, statt an den von Hand markierten Stellen. Den Maßstab gibt die Länge der Draufsicht. Die Seitenkanonen rücken damit an den Rumpf, die inneren Racks näher an die Flügelspitze. Komponenten bleiben gleichmäßig verteilt.
+
 ## [1.19.0] – 2026-12-09
 
 ### Hinzugefügt
