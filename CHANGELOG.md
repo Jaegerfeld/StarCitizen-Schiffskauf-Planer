@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.20.0] – 2026-12-09
+
+### Hinzugefügt
+- **Komponenten: neun Varianten schon erfasster Schiffe**, damit 32 Schiffe. Sie nutzen Draufsicht und Bild ihres Grundschiffs; dass Rumpf und Befestigungspunkte gleich sind, ist an der Geometrie der Spieldaten (Patch 4.10.3) geprüft.
+  - Gleiche Steckplätze wie das Grundschiff: Anvil F7C-R Hornet Tracker Mk II, F7C-S Hornet Ghost Mk II, F8C Lightning Executive Edition.
+  - Weniger Steckplätze: Anvil C8 Pisces (ohne die Flügelwaffen der C8X), Aegis Vanguard Hoplite (ohne die hinteren Racks).
+  - Eigene Steckplätze, Lage aus den Spieldaten: MISC Freelancer MIS (zwei Raketenwerfer oben auf dem Rumpf), MISC Freelancer DUR (statt der inneren Racks je eines hinter dem äußeren), Aegis Vanguard Harbinger (Bombenschacht rechts unter dem Rumpf, eine Turmwaffe weniger), Aegis Vanguard Sentinel (zweites Kraftwerk).
+- Noch nicht dabei, weil ihr Rumpf von oben anders aussieht: F7A und F7C-M Mk II, Freelancer MAX (breiter, die Racks sitzen 4,4 m weiter außen), Cutlass Black, Blue und Steel. Sie folgen mit eigenen Top-Screenshots.
+
 ## [1.19.1] – 2026-12-09
 
 ### Geändert
