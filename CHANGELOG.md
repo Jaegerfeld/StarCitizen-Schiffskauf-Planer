@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.23.0] – 2026-12-09
+
+### Hinzugefügt
+- **Komponenten: Anvil Asgard**, damit 37 Schiffe. Draufsicht nach eigenem Top-Screenshot, Einbauorte aus der Geometrie der Spieldaten (Patch 4.10.3): Pilotenturm an der Nase, unterer Turm, vier Waffen oben, Raketen-Turm auf dem Rücken, zwei Türgeschütze. Die Waffen in Piloten- und unterem Turm sind um die Turmmitte geschätzt; Komponenten, die in den Daten auf denselben Punkt fallen, sind leicht auseinandergerückt. Ein Schiffsbild fehlt noch (kein Seiten-Screenshot).
+
 ## [1.22.0] – 2026-12-09
 
 ### Hinzugefügt
