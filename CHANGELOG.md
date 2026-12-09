@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.19.0] – 2026-12-09
+
+### Hinzugefügt
+- **Komponenten: vier neue Schiffe**: Consolidated Outland Nomad, Crusader Mercury Star Runner, MISC Freelancer und MISC Prospector. Jedes hat eine eigene Draufsicht und ein eigenes Bild nach eigenen Screenshots; die Einbauorte der Waffen, Racks und des Bergbaulasers hat der Autor markiert. Damit hat der Reiter 23 Schiffe.
+- Nomad: die Raketenracks unter den Flügeln sind fest verbaut, getauscht werden nur die Raketen. Den Traktorstrahl im Fernturm führen die Spieldaten als nicht tauschbar; er bekommt keine Karte.
+- Mercury Star Runner: die Draufsicht ist asymmetrisch gezeichnet (Cockpitblock links der Mitte). Die beiden Nasenwaffen sitzen in einem festen Doppelhalter und teilen sich einen Punkt. Bei den Racks sitzen 5 und 7 innen, 6 und 8 außen; die Spieldaten nennen keine Lage.
+- Freelancer: Standardversion (DUR, MAX und MIS haben andere Steckplätze). Die Seitenkanonen sind feste Doppelhalter, getauscht werden die beiden Waffen.
+- Prospector: der Bergbaulaser am Arm mit seinem Modulplatz.
+
 ## [1.18.0] – 2026-12-08
 
 ### Hinzugefügt
