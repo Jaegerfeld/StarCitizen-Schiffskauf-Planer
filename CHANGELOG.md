@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.24.0] – 2026-12-10
+
+### Hinzugefügt
+- **Komponenten: Flight Blades.** Unter der Draufsicht steht eine eigene Leiste **Blades**: Steckmodule ohne festen Platz am Rumpf, deshalb ohne Linie. Alle 37 Schiffe zeigen ihr Werks-Blade. Bei sieben Schiffen (Kruger L-21 Wolf und L-22 Alpha Wolf, alle drei Pisces, Arrow, Asgard) gibt es laut Spieldaten (Patch 4.10.3) heute zwei andere Blades zur Wahl: PHB (wendiger, langsamer) und TSB (schneller, weniger wendig), mit Preis und Händler. Bei 11 Schiffen ist das Blade laut Spieldaten fest verbaut; die übrigen 19 haben noch keine Alternative. Welches Blade passt, liest der Planer aus der Kennung im Spiel, nicht aus einer Liste je Schiff; neue Blades und weitere Blade-Arten (etwa für KI, Türme oder Scanner) brauchen nur einen Eintrag in der Typliste.
+- **Komponenten: technische Daten je Schiff** oben als Text: Maße, Masse, Fracht (SCU), Türen und Luken, Tempo (SCM, SCM mit Nachbrenner, NAV), Beschleunigung (0→SCM, 0→NAV, Schub in g), Drehraten (Nicken, Gieren, Rollen, mit und ohne Nachbrenner). Tempo und Drehraten folgen dem eingebauten Blade; Pfeile zeigen den Unterschied zum Werks-Blade. NAV mit Nachbrenner führen die Spieldaten nicht.
+- **Komponenten: Beschreibung des Schiffs** als Hovertext über dem Schiffsnamen und zum Aufklappen über den Knopf **i** daneben (auch am Handy). Wo die Spieldaten keine deutsche Beschreibung haben, steht die englische.
+
 ## [1.23.0] – 2026-12-09
 
 ### Hinzugefügt
