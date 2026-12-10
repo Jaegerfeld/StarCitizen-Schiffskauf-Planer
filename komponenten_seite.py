@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       26.11.2026
+# Geändert:       10.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -25,6 +25,8 @@
 #   Reiter unter scsk_kp. Ältere Stände dieses Reiters werden übernommen. Die
 #   Bestückung steckt zusätzlich im Link (#kp=<schiff>&<platz>=<teil>); ein
 #   Link hat Vorrang, gespeichert wird erst, wenn der Spieler etwas ändert.
+#   Oben stehen die technischen Daten des Schiffs (Beschreibung als Hovertext
+#   über dem Namen), unter der Draufsicht eine Leiste für Blades ohne Linie.
 # =============================================================================
 """HTML, CSS and JS fragments of the "Komponenten" tab, inserted by the page builder."""
 
@@ -66,6 +68,7 @@ KP_HTML = r"""
   </dialog>
   <div id="kp-body">
     <div class="kp-top" id="kp-top">
+      <section class="kp-spec" id="kp-spec" aria-label="Technische Daten / Specifications"></section>
       <figure class="kp-photo" id="kp-photo"><img id="kp-photoimg" alt="" width="600" height="300"><figcaption id="kp-photocap"></figcaption></figure>
       <div class="kp-sum" id="kp-sum"></div>
     </div>
@@ -77,6 +80,11 @@ KP_HTML = r"""
       <div class="kp-centerrow" id="kp-colC"></div>
       <svg id="kp-wires" aria-hidden="true"></svg>
     </div>
+    <section class="kp-blades" id="kp-blades" aria-labelledby="kp-bladesh">
+      <h3 id="kp-bladesh">Blades</h3>
+      <p class="kp-bladesp"><span class="de">Steckmodule ohne festen Platz am Rumpf. Das Flight Blade bestimmt Tempo und Wendigkeit; ein anderes Blade ändert die Werte oben.</span><span class="en">Plug-in modules without a fixed place on the hull. The flight blade sets speed and agility; another blade changes the values above.</span></p>
+      <div class="kp-bladerow" id="kp-colB"></div>
+    </section>
     <section class="kp-shop" aria-live="polite">
       <h3><span class="de">Einkaufsliste</span><span class="en">Shopping list</span></h3>
       <div class="kp-mode" id="kp-mode" role="group" aria-labelledby="kp-modelab">
@@ -91,7 +99,7 @@ KP_HTML = r"""
       </div>
       <div class="kp-merk" id="kp-merk" hidden></div>
     </section>
-    <p class="kp-foot"><span class="de">Spieldaten: Star Citizen Wiki API, Kaufpreise: UEX. Draufsicht: eigene, stilisierte Zeichnung nach eigenem Screenshot, nicht maßstäblich. * Energiebilanz vereinfacht: alle Verbraucher außer dem Quantum-Antrieb gleichzeitig an, ohne Waffen-Energiepool.</span><span class="en">Game data: Star Citizen Wiki API, prices: UEX. Top view: own stylised drawing from an own screenshot, not to scale. * Simplified power balance: all consumers except the quantum drive on at once, without the weapon power pool.</span> <span id="kp-stand"></span></p>
+    <p class="kp-foot"><span class="de">Spieldaten: Star Citizen Wiki API, Kaufpreise: UEX. Draufsicht: eigene, stilisierte Zeichnung nach eigenem Screenshot, nicht maßstäblich. Technische Daten: Star Citizen Wiki API; Höchsttempo NAV mit Nachbrenner führen die Spieldaten nicht. * Energiebilanz vereinfacht: alle Verbraucher außer dem Quantum-Antrieb gleichzeitig an, ohne Waffen-Energiepool.</span><span class="en">Game data: Star Citizen Wiki API, prices: UEX. Top view: own stylised drawing from an own screenshot, not to scale. Specifications: Star Citizen Wiki API; the game data carry no NAV top speed with afterburner. * Simplified power balance: all consumers except the quantum drive on at once, without the weapon power pool.</span> <span id="kp-stand"></span></p>
   </div>
   <aside class="kp-drawer" id="kp-drawer" aria-hidden="true" aria-labelledby="kp-dtitle">
     <div class="kp-dh">
@@ -176,6 +184,23 @@ KP_CSS = r"""
   #kpPanel .kp-photo figcaption{padding:5px 10px 6px;font-size:12px;color:var(--muted);line-height:1.35}
   #kpPanel .kp-photo figcaption b{color:var(--ink);font-weight:700}
   @media (max-width:640px){#kpPanel .kp-top{grid-template-columns:minmax(0,1fr)} #kpPanel .kp-photo{max-width:360px}}
+  /* Specifications of the shown ship as text above picture and totals; the name carries the description. */
+  #kpPanel .kp-spec{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  #kpPanel .kp-spec h3{font-family:var(--disp);font-size:20px;margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #kpPanel .kp-spec h3 .kp-sn{cursor:help;text-decoration:underline dotted var(--muted);text-underline-offset:4px}
+  #kpPanel .kp-info{min-width:32px;min-height:32px;border:1px solid var(--line);border-radius:50%;background:var(--panel2);color:var(--accent);font:700 15px var(--body);cursor:pointer}
+  #kpPanel .kp-info[aria-expanded="true"]{border-color:var(--accent)}
+  #kpPanel .kp-desc{margin:2px 0 8px;color:var(--muted);font-size:14px;max-width:90ch;white-space:pre-line}
+  #kpPanel .kp-spec dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:0;font-size:14px}
+  #kpPanel .kp-spec dt{font-family:var(--disp);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+  #kpPanel .kp-spec dd{margin:0} #kpPanel .kp-spec dd b{font-weight:700}
+  #kpPanel .kp-spec .kp-src{color:var(--muted);font-size:12px}
+  @media (max-width:480px){#kpPanel .kp-spec dl{grid-template-columns:minmax(0,1fr)} #kpPanel .kp-spec dt{padding-top:6px}}
+  /* Blades: cards without a line to the hull, in their own bar below the top view. */
+  #kpPanel .kp-blades{margin:22px 0 0;border-top:1px dashed var(--line);padding-top:12px}
+  #kpPanel .kp-blades h3{font-family:var(--disp);font-size:18px;margin:0}
+  #kpPanel .kp-bladesp{color:var(--muted);font-size:13.5px;margin:2px 0 10px;max-width:80ch}
+  #kpPanel .kp-bladerow{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,300px));gap:12px}
   #kpPanel .kp-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0}
   #kpPanel .kp-sum>div{background:var(--panel);padding:10px 14px}
   #kpPanel .kp-sum .k{font-family:var(--disp);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -306,11 +331,14 @@ const STAT={cool:['Kühlung','Cooling',''],power:['Energie','Power',''],hp:['Sch
   guns:['Waffenplätze','Weapon mounts',''],ir:['IR-Signatur','IR signature',''],em:['EM-Signatur','EM signature',''],dur:['Haltbarkeit','Durability',' HP'],
   mpow:['Laserleistung','Laser power',''],resist:['Widerstand','Resistance',' %'],inst:['Instabilität','Instability',' %'],win:['Optimales Fenster','Optimal window',' %'],
   mpm:['Laserleistung','Laser power',' %'],muses:['Ladungen','Charges',''],mdur:['Dauer','Duration',' s'],tforce:['Zugkraft','Pull force',' N'],tfull:['Volle Kraft bis','Full force up to',' m'],
-  sspd:['Tempo','Speed',' %'],srad:['Radius','Radius',' %'],seff:['Ausbeute','Yield',' %']};
+  sspd:['Tempo','Speed',' %'],srad:['Radius','Radius',' %'],seff:['Ausbeute','Yield',' %'],
+  scm:['SCM','SCM',' m/s'],boost:['SCM mit Nachbrenner','SCM with afterburner',' m/s'],nav:['NAV','NAV',' m/s'],
+  pitch:['Nicken','Pitch',' °/s'],yaw:['Gieren','Yaw',' °/s'],roll:['Rollen','Roll',' °/s'],
+  pitchb:['Nicken mit Nachbrenner','Pitch with afterburner',' °/s'],yawb:['Gieren mit Nachbrenner','Yaw with afterburner',' °/s'],rollb:['Rollen mit Nachbrenner','Roll with afterburner',' °/s']};
 // For these values less is better (difference shown green when smaller).
 const LOWER=new Set(['pwr','ir','em','spool','resist','inst']);
 const MAIN={Cooler:'cool',PowerPlant:'power',Shield:'hp',QuantumDrive:'qspeed',WeaponGun:'dps',MissileLauncher:'missiles',Radar:'pwr',Turret:'guns',Mount:'guns',Missile:'mdmg',
-  WeaponMining:'mpow',SalvageHead:'range',TractorBeam:'tforce',MiningModifier:'mpm',SalvageModifier:'sspd'};
+  WeaponMining:'mpow',SalvageHead:'range',TractorBeam:'tforce',MiningModifier:'mpm',SalvageModifier:'sspd',FlightController:'scm'};
 // Signed values (changes in percent) are shown with + or -.
 const SIGNED=new Set(['resist','inst','win','mpm']);
 const POS={oben:['oben','top'],unten:['unten','bottom'],nase:['Nase','nose']};
@@ -370,7 +398,7 @@ function setup(){
   for(const s of BASE){const pa=ship.panch[s.port]; let a=pa?pa.xy:ship.anch[s.type]?.[s.side];
     if(pa){s.low=!!pa.low; s.pos=pa.pos||'';}
     else if(s.side==='C'||!a){const arr=ship.anch[s.type]?.C||[[200,300]]; const i=idx[s.type]=(idx[s.type]??-1)+1; a=arr[Math.min(i,arr.length-1)];}
-    ANC[s.id]=a; s.row=pa?.col||(s.side==='C'?(a[1]<250?'T':'C'):s.side);}
+    ANC[s.id]=a; s.row=s.blade?'B':pa?.col||(s.side==='C'?(a[1]<250?'T':'C'):s.side);}
 }
 // Sub-mounts of a slot for the part fitted (or the stock part): weapons in turrets, missiles in racks.
 function subsFor(s,u){const it=item(u); return (it?.sub||[]).map(g=>({id:s.id+'|'+g.k,parent:s,sub:true,type:g.type,size:g.size,n:g.n,cat:g.cat,
@@ -403,28 +431,29 @@ function drawShip(){const g=ship.sil; const [x,y,w,h]=g.viewBox.split(' ');
 function cardHTML(s){
   const it=item(cur(s)); const k=MAIN[s.type]; const st=STAT[k];
   // Weapons show damage/s, alpha (one shot) and range; all other types their main value.
-  const keys={WeaponGun:['dps','alpha','range'],WeaponMining:['mpow','range'],TractorBeam:['tforce','range'],SalvageModifier:['sspd','srad','seff']}[s.type]||[k];
+  const keys={WeaponGun:['dps','alpha','range'],WeaponMining:['mpow','range'],TractorBeam:['tforce','range'],SalvageModifier:['sspd','srad','seff'],FlightController:['scm','nav','pitch']}[s.type]||[k];
   const val=it?keys.filter(x=>x&&it.stats[x]!=null).map(x=>`${T(STAT[x][0],STAT[x][1])}: <b>${fmtK(x,it.stats[x])}${STAT[x][2]}</b>`).join(' · '):'';
   const valx=val?val+' · ':'';
   const ch=state[s.id]&&state[s.id]!==stock(s);
   return `<button class="kp-card${s.sub?' sub':''}${ch?' changed':''}" data-id="${esc(s.id)}" type="button">
-    <div class="t">${s.n>1?s.n+' × ':''}${T(...KP.types[s.type])} <span class="kp-sz">S${s.size}</span>${s.pos?`<span class="kp-ps${s.low?' low':''}">${T(...POS[s.pos])}</span>`:''}<span class="kp-sd">${s.side==='L'?T('links','left'):s.side==='R'?T('rechts','right'):''}</span>${s.fixed?`<span class="kp-ps">${T('fest','built-in')}</span>`:''}<span class="kp-chg">${T('geändert','changed')}</span></div>
+    <div class="t">${s.n>1?s.n+' × ':''}${T(...KP.types[s.type])} ${s.blade?'':`<span class="kp-sz">S${s.size}</span>`}${s.pos?`<span class="kp-ps${s.low?' low':''}">${T(...POS[s.pos])}</span>`:''}<span class="kp-sd">${s.side==='L'?T('links','left'):s.side==='R'?T('rechts','right'):''}</span>${s.fixed?`<span class="kp-ps">${T('fest','built-in')}</span>`:''}<span class="kp-chg">${T('geändert','changed')}</span></div>
     <div class="n">${it?esc(it.name):T('leer','empty')}</div>
     <div class="m">${valx}${it?[it.grade?`${T('Güte','Grade')} ${esc(it.grade)}`:'',cls(it)].filter(Boolean).join(' · '):''}</div></button>`;
 }
 // Cards per column, ordered by mount height so the lines do not cross; sub-cards follow their parent.
 function render(){
   buildSlots();
-  const cols={L:[],R:[],C:[],T:[]}; for(const s of BASE) cols[s.row].push(s);
+  const cols={L:[],R:[],C:[],T:[],B:[]}; for(const s of BASE) cols[s.row].push(s);
   cols.L.sort((a,b)=>ANC[a.id][1]-ANC[b.id][1]||ANC[a.id][0]-ANC[b.id][0]); cols.R.sort((a,b)=>ANC[a.id][1]-ANC[b.id][1]||ANC[b.id][0]-ANC[a.id][0]);
   cols.T.sort((a,b)=>ANC[a.id][1]-ANC[b.id][1]); cols.C.sort((a,b)=>ANC[a.id][0]-ANC[b.id][0]||ANC[a.id][1]-ANC[b.id][1]);
   const h=a=>a.flatMap(s=>[s,...SL.filter(v=>v.parent===s)]).map(cardHTML).join('');
-  for(const r of ['L','R','C','T']) $k('col'+r).innerHTML=h(cols[r]);
+  for(const r of ['L','R','C','T','B']) $k('col'+r).innerHTML=h(cols[r]);
+  $k('blades').hidden=!cols.B.length;
   // A second click on the selected card closes the drawer again.
   box.querySelectorAll('.kp-card').forEach(c=>c.addEventListener('click',()=>{if(open&&open.id===c.dataset.id) closeDrawer(); else openDrawer(c.dataset.id);}));
   renderShips();
   $k('stand').textContent=`· ${T('Spielstand','Game version')} ${KP.patch||'–'} · ${T('Stand','As of')} ${KP.built}`;
-  renderSum(); renderShop(); renderMerk(); requestAnimationFrame(wires); highlight();
+  renderSpec(); renderSum(); renderShop(); renderMerk(); requestAnimationFrame(wires); highlight();
 }
 
 /* ---------- totals and shopping list ---------- */
@@ -433,6 +462,28 @@ function total(key,useState){let t=0;
   for(const s of BASE){const u=useState?cur(s):stock(s); const list=[[s,item(u),1],...subsFor(s,u).map(v=>[v,item(useState?(state[v.id]||v.default):v.default),v.n])];
     for(const [x,it,n] of list){if(key==='pwr'&&x.type==='QuantumDrive') continue; const v=it?.stats?.[key]; if(typeof v==='number') t+=v*n;}}
   return Math.round(t);}
+// Specifications of the shown ship. Speeds and turn rates come from the fitted flight blade (if the
+// game data list one), with the difference to the stock blade; the rest from the ship record.
+function renderSpec(){const i=ship.info||{}, bs=BASE.find(s=>s.blade&&s.type==='FlightController');
+  const now=bs?item(cur(bs))?.stats||{}:{}, was=bs?item(stock(bs))?.stats||{}:{};
+  const v=k=>now[k]??i[k], n1=x=>x==null?'–':fmt(Math.round(x*10)/10);
+  const dv=k=>{const a=now[k], b=was[k]; const d=typeof a==='number'&&typeof b==='number'?Math.round((a-b)*10)/10:0;
+    return d?`<span class="kp-d ${d>0?'up':'down'}">${d>0?'▲ +':'▼ '}${fmt(d)}</span>`:'';};
+  const val=(k,u)=>`<b>${n1(v(k))}</b>${v(k)==null?'':u}${dv(k)}`;
+  const desc=T(i.de||i.en||'',i.en||i.de||'');
+  const rows=[
+    [T('Größe','Size'),`${n1(i.len)} × ${n1(i.beam)} × ${n1(i.height)} m <span class="kp-src">${T('(Länge × Breite × Höhe)','(length × beam × height)')}</span> · ${T('Masse','Mass')} <b>${n1(i.mass)}</b> t`],
+    [T('Fracht','Cargo'),`<b>${n1(i.scu)}</b> SCU · ${T('Türen und Luken','Doors and hatches')} <b>${n1(i.doors)}</b>`],
+    [T('Tempo','Speed'),`SCM ${val('scm',' m/s')} · ${T('mit Nachbrenner','with afterburner')} ${val('boost',' m/s')} · NAV ${val('nav',' m/s')}`],
+    [T('Beschleunigung','Acceleration'),`0→SCM <b>${n1(i.t_scm)}</b> s · 0→NAV <b>${n1(i.t_nav)}</b> s · ${T('Schub','Thrust')}: ${T('Haupt','main')} <b>${n1(i.g_main)}</b> g, ${T('Manöver','manoeuvre')} <b>${n1(i.g_man)}</b> g, Retro <b>${n1(i.g_retro)}</b> g`],
+    [T('Drehen','Turning'),`${T('Nicken','Pitch')} ${val('pitch',' °/s')} · ${T('Gieren','Yaw')} ${val('yaw',' °/s')} · ${T('Rollen','Roll')} ${val('roll',' °/s')} · <span class="kp-src">${T('mit Nachbrenner','with afterburner')} ${n1(v('pitchb'))} / ${n1(v('yawb'))} / ${n1(v('rollb'))} °/s</span>`]];
+  const changed=bs&&cur(bs)!==stock(bs);
+  $k('spec').innerHTML=`<h3><span class="kp-sn"${desc?` title="${esc(desc)}"`:''}>${esc(nm(ship))}</span>${desc?`<button type="button" class="kp-info" id="kp-info" aria-expanded="false" aria-controls="kp-desc" title="${esc(T('Beschreibung zeigen','Show description'))}" aria-label="${esc(T('Beschreibung','Description'))}">i</button>`:''}</h3>
+    ${desc?`<p class="kp-desc" id="kp-desc" hidden>${esc(desc)}</p>`:''}
+    <dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+    ${changed?`<p class="kp-src">${T(`Tempo und Drehen mit ${esc(item(cur(bs))?.name||'')}; Pfeile: Unterschied zum Werks-Blade. Beschleunigung gilt für das Werks-Blade.`,`Speed and turning with ${esc(item(cur(bs))?.name||'')}; arrows: difference to the stock blade. Acceleration applies to the stock blade.`)}</p>`:''}`;
+  const b=$k('info'); if(b) b.addEventListener('click',()=>{const d=$k('desc'), o=d.hidden; d.hidden=!o; b.setAttribute('aria-expanded',String(o));});
+}
 function renderSum(){
   const rows=[['hp',T('Schild-HP gesamt','Total shield HP')],['dps',T('Waffenschaden/s','Weapon damage/s')],['alpha',T('Alpha-Schaden gesamt','Total alpha damage')],['mdmg',T('Raketenschaden gesamt','Total missile damage')],['cool',T('Kühlung','Cooling')]];
   let h=rows.map(([k,lab])=>{const a=total(k,false),b=total(k,true),d=b-a;
@@ -474,7 +525,7 @@ const owned=s=>{const h=DB.have[inst]; return !!(h&&h[s.id]&&h[s.id]===state[s.i
 const toBuy=()=>swapped().filter(s=>!owned(s));
 function ownedHtml(own){if(!own.length) return '';
   return `<div class="kp-owned"><h4>${T('Schon vorhanden – nicht auf der Einkaufsliste','Already owned – not on the shopping list')} (${own.length})</h4><ul>${own.map(s=>{const it=item(state[s.id]), n=s.n||1;
-    return `<li><span>${n>1?n+' × ':''}<b>${esc(it?.name||'?')}</b> · ${T(...KP.types[s.type])} S${s.size} (${sideTxt(s)})</span><button type="button" class="btn" data-unown="${esc(s.id)}" aria-label="${esc(T('Doch kaufen','Buy after all')+': '+(it?.name||''))}">${T('Doch kaufen','Buy after all')}</button></li>`;}).join('')}</ul></div>`;}
+    return `<li><span>${n>1?n+' × ':''}<b>${esc(it?.name||'?')}</b> · ${T(...KP.types[s.type])}${s.blade?'':` S${s.size} (${sideTxt(s)})`}</span><button type="button" class="btn" data-unown="${esc(s.id)}" aria-label="${esc(T('Doch kaufen','Buy after all')+': '+(it?.name||''))}">${T('Doch kaufen','Buy after all')}</button></li>`;}).join('')}</ul></div>`;}
 function renderShop(){
   const all=swapped(), ch=all.filter(s=>!owned(s)), own=all.filter(owned), out=$k('shoplist'), mode=DB.shop;
   for(const b of $k('mode').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
@@ -483,7 +534,7 @@ function renderShop(){
   if(!ch.length){out.innerHTML=`<p class="note" style="margin:4px 0" role="status">${T('Nichts zu kaufen: Alle getauschten Teile hast du schon.','Nothing to buy: you already have all swapped parts.')}</p>`+ownedHtml(own);return;}
   const P=shopPlan(ch,mode), other=shopPlan(ch,mode==='place'?'price':'place');
   const row=s=>{const it=item(state[s.id]), n=s.n||1, o=P.pick.get(s.id);
-    return `<tr><td>${n>1?n+' × ':''}${T(...KP.types[s.type])} S${s.size}${s.sub?` <span class="note">${T('in','in')} ${esc(item(cur(s.parent))?.name||'')}</span>`:''} <span class="note">(${sideTxt(s)})</span></td><td><b>${esc(it.name)}</b></td><td>${shopCell(it,o)}</td>
+    return `<tr><td>${n>1?n+' × ':''}${T(...KP.types[s.type])}${s.blade?'':' S'+s.size}${s.sub?` <span class="note">${T('in','in')} ${esc(item(cur(s.parent))?.name||'')}</span>`:''} ${s.blade?'':`<span class="note">(${sideTxt(s)})</span>`}</td><td><b>${esc(it.name)}</b></td><td>${shopCell(it,o)}</td>
       <td class="p">${o?fmt(o.price*n)+' aUEC':'–'}${o&&n>1?`<br><span class="note">${n} × ${fmt(o.price)}</span>`:''}</td>
       <td class="kp-own"><button type="button" class="btn" data-own="${esc(s.id)}" aria-label="${esc(T('Habe ich schon','I have it')+': '+it.name)}" title="${esc(T('Von der Einkaufsliste nehmen; das Teil bleibt eingebaut','Take off the shopping list; the part stays fitted'))}">${T('Habe ich schon','I have it')}</button></td></tr>`};
   let rows;
@@ -528,6 +579,7 @@ function wires(){
   const svg=$k('svg'); const m=svg?.getScreenCTM(); if(!m) return;
   let out='';
   for(const s of BASE){
+    if(s.row==='B') continue;
     const card=box.querySelector(`.kp-card[data-id="${CSS.escape(s.id)}"]`); if(!card) continue;
     const p=svg.createSVGPoint(); p.x=ANC[s.id][0]; p.y=ANC[s.id][1]; const q=p.matrixTransform(m);
     const ax=q.x-st.left, ay=q.y-st.top, r=card.getBoundingClientRect(); let cx,cy;
@@ -545,8 +597,10 @@ function wires(){
 function openDrawer(id){
   open=SL.find(s=>s.id===id); if(!open) return;
   const where=item(cur(open.parent||open))?.name||'';
-  $k('dtitle').textContent=`${open.n>1?open.n+' × ':''}${T(...KP.types[open.type])} S${open.size}`;
-  $k('dsub').textContent=open.sub?T(`Gilt für ${open.n>1?'alle '+open.n+' Plätze':'den Platz'} in ${where}. Werte je Stück im Vergleich zum Standardteil.`,`Applies to ${open.n>1?'all '+open.n+' mounts':'the mount'} in ${where}. Values per piece compared with the stock part.`)
+  $k('dtitle').textContent=`${open.n>1?open.n+' × ':''}${T(...KP.types[open.type])}${open.blade?'':' S'+open.size}`;
+  $k('dsub').textContent=open.blade?(open.fixed?T('Fest verbaut – laut Spieldaten nicht tauschbar.','Built in – not swappable according to the game data.')
+      :T('Passt nur in diesen Schiffstyp. Werte im Vergleich zum Werks-Blade.','Fits this ship type only. Values compared with the stock blade.'))
+    :open.sub?T(`Gilt für ${open.n>1?'alle '+open.n+' Plätze':'den Platz'} in ${where}. Werte je Stück im Vergleich zum Standardteil.`,`Applies to ${open.n>1?'all '+open.n+' mounts':'the mount'} in ${where}. Values per piece compared with the stock part.`)
     :open.fixed&&open.type!=='MissileLauncher'?T(`Fest verbaute Waffe (${sideTxt(open)}) – laut Spieldaten nicht tauschbar.`,`Built-in weapon (${sideTxt(open)}) – not swappable according to the game data.`)
     :open.fixed?T(`Fest verbautes Rack (${sideTxt(open)}) – tauschen kannst du die Raketen darin (Karte darunter).`,`Built-in rack (${sideTxt(open)}) – you can swap the missiles inside (card below).`)
     :T(`Passend für diesen Steckplatz (${sideTxt(open)}). Werte im Vergleich zum Standardteil.`,`Fits this slot (${sideTxt(open)}). Values compared with the stock part.`);
@@ -589,13 +643,15 @@ function fillList(){
   const s=open; const k=MAIN[s.type]; const only=$k('onlybuy').checked; const base=item(stock(s));
   const all=KP.catalog[s.cat||`${s.type}_${s.size}`]||[];
   // Nothing buyable fits (e.g. the Hornet's nose turret, which no shop sells): show every fitting part instead of a dead end.
-  let list=all.filter(it=>!only||it.buy||it.uuid===cur(s)); const forced=only&&all.length>0&&!list.some(it=>it.uuid!==cur(s));
+  let list=all.filter(it=>!only||it.buy||it.uuid===cur(s)); let forced=only&&all.length>0&&!list.some(it=>it.uuid!==cur(s));
   if(forced) list=all.slice();
   const so=fillSort(s,list); sortList(s,list,so.k,so.r);
   const dl=$k('dlist');
+  if(s.blade&&all.length<=1){forced=false; list=all.slice();}
   if(!list.length){dl.innerHTML=`<p class="kp-empty">${T('Keine ingame kaufbare Alternative bekannt. Haken oben entfernen, um auch nicht kaufbare Teile zu sehen (Loot, Crafting, Werksteile anderer Varianten).','No buyable alternative known. Untick the box above to also see parts you cannot buy (loot, crafting, stock parts of other variants).')}</p>`;return;}
   let lastG=null;
-  dl.innerHTML=(forced?`<p class="kp-forced">${T('Für diesen Steckplatz ist kein kaufbares Teil bekannt. Gezeigt werden deshalb alle passenden Teile (Loot, Crafting, Werksteile anderer Varianten).','No buyable part is known for this slot. All fitting parts are shown instead (loot, crafting, stock parts of other variants).')}</p>`:'')+list.map(it=>{
+  const alone=s.blade&&all.length<=1?`<p class="kp-forced">${s.fixed?T('Dieses Blade ist fest verbaut.','This blade is built in.'):T(`Für dieses Schiff gibt es noch kein anderes Blade im Spiel (Spielstand ${(KP.patch||'–').split('-')[0]}).`,`There is no other blade for this ship in the game yet (game version ${(KP.patch||'–').split('-')[0]}).`)}</p>`:'';
+  dl.innerHTML=alone+(forced?`<p class="kp-forced">${T('Für diesen Steckplatz ist kein kaufbares Teil bekannt. Gezeigt werden deshalb alle passenden Teile (Loot, Crafting, Werksteile anderer Varianten).','No buyable part is known for this slot. All fitting parts are shown instead (loot, crafting, stock parts of other variants).')}</p>`:'')+list.map(it=>{
     const sts=Object.entries(it.stats).filter(([kk,v])=>v!=null&&STAT[kk]).map(([kk,v])=>{const b=base?.stats?.[kk]; const d=(typeof v==='number'&&typeof b==='number')?Math.round((v-b)*10)/10:0;
       const good=LOWER.has(kk)?d<0:d>0; const lb=`${T(STAT[kk][0],STAT[kk][1])} ${fmtK(kk,v)}${STAT[kk][2]}`; return `${kk===so.k?`<b>${lb}</b>`:lb}${d?` <span class="kp-d ${good?'up':'down'}">${d>0?'+':''}${fmt(d)}</span>`:''}`}).join(' · ');
     const tags=(it.uuid===stock(s)?`<span class="kp-tag">${T('Standard','Stock')}</span>`:'')+(it.uuid===cur(s)?`<span class="kp-tag on">${T('verbaut','fitted')}</span>`:'');

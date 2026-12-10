@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       26.11.2026
+# Geändert:       10.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -59,7 +59,13 @@ TYPES = {
     "TractorBeam": ("Traktorstrahl", "Tractor beam"),
     "MiningModifier": ("Bergbaumodul", "Mining module"),
     "SalvageModifier": ("Bergungsmodul", "Salvage module"),
+    "FlightController": ("Flight Blade", "Flight blade"),
 }
+#: Blade types: plug-in modules without a place on the hull. Each sits in its own port and fits
+#: only the ships whose port asks for its tag (``required_tags``). They get a card in the blade
+#: bar below the top view, without a line. A new kind of blade (AI, turret, scanning …) needs an
+#: entry here and in TYPES, plus its key values in stats().
+BLADES = {"FlightController"}
 #: Types that slots() detects on its own; the others only via ``extra`` or as sub-mounts.
 AUTO = {"WeaponGun", "MissileLauncher", "Shield", "PowerPlant", "Cooler", "QuantumDrive", "Radar",
         "WeaponMining", "SalvageHead", "TractorBeam"}
@@ -256,6 +262,14 @@ def _salvage_mod(it: dict) -> dict:
             "seff": pct(s.get("extraction_efficiency"))}
 
 
+def _blade(it: dict) -> dict:
+    """Key values of a flight blade: speeds (m/s) and turn rates (°/s), plain and boosted."""
+    fc = it.get("flight_controller") or {}
+    return {"scm": fc.get("scm_speed"), "boost": fc.get("boost_speed_forward"), "nav": fc.get("max_speed"),
+            "pitch": fc.get("pitch"), "yaw": fc.get("yaw"), "roll": fc.get("roll"),
+            "pitchb": fc.get("pitch_boosted"), "yawb": fc.get("yaw_boosted"), "rollb": fc.get("roll_boosted")}
+
+
 def _tractor(it: dict, use: float | None) -> dict:
     """Tractor beam: maximum pull force (N), range and full-strength distance (m)."""
     tb = it.get("tractor_beam") or {}
@@ -298,6 +312,7 @@ def stats(it: dict) -> dict:
         "SalvageModifier": lambda: _salvage_mod(it),
         "SalvageHead": lambda: {"range": (it.get("vehicle_weapon") or {}).get("range"), "pwr": use},
         "TractorBeam": lambda: _tractor(it, use),
+        "FlightController": lambda: _blade(it),
     }
     return table[t]() if t in table else {}
 
@@ -343,6 +358,76 @@ def candidates(typ: str, size: int, use_cache: bool) -> list[dict]:
     data = get(f"items?{q}", f"items_{typ}_{size}", use_cache)["data"]
     return [entry(it) for it in data
             if not (it.get("name", "").startswith("<=") or "PLACEHOLDER" in it.get("name", ""))]
+
+
+def blade_slots(vehicle: dict) -> list[dict]:
+    """Blade ports of a ship (see BLADES); the catalog key carries the tag the port asks for."""
+    out = []
+
+    def walk(ports: list) -> None:
+        for p in ports or []:
+            t = ptypes(p) & BLADES
+            tags = p.get("required_tags") or p.get("port_tags") or []
+            uuid = (p.get("equipped_item") or {}).get("uuid")
+            if t and uuid:
+                # Not editable (or no tag to match): the stock blade is built in, its card only informs.
+                fixed = not (p.get("editable") and tags)
+                typ = sorted(t)[0]
+                out.append({"id": p["name"], "port": p["name"], "type": typ,
+                            "size": (p.get("sizes") or {}).get("max") or 1, "side": "C", "blade": True,
+                            "default": uuid, "cat": f"blade:{typ}:{'' if fixed else tags[0]}",
+                            **({"fixed": True} if fixed else {})})
+            walk(p.get("ports"))
+
+    walk(vehicle["ports"])
+    return out
+
+
+def blade_catalog(typ: str, use_cache: bool) -> dict[str, list[dict]]:
+    """All items of a blade type, by the tag that says which ships they fit."""
+    out: dict[str, list[dict]] = {}
+    page, last = 1, 1
+    while page <= last:
+        q = urllib.parse.urlencode({"filter[type]": typ, "limit": 200, "page": page})
+        d = get(f"items?{q}", f"items_{typ}_p{page}", use_cache)
+        last = (d.get("meta") or {}).get("last_page") or 1
+        for it in d["data"]:
+            if it.get("name", "").startswith("<=") or "PLACEHOLDER" in it.get("name", ""):
+                continue
+            for tag in it.get("tags") or []:
+                out.setdefault(tag, []).append(entry(it))
+        page += 1
+    return out
+
+
+def info(v: dict) -> dict:
+    """Technical data of a ship and its description (DE, EN) for the head of the tab.
+
+    Speeds and turn rates are those of the stock flight blade; the page takes them from the
+    fitted blade when there is one. Door count: ports of type Door (hatches, airlocks, ramps),
+    not the seat accesses.
+    """
+    doors = 0
+
+    def walk(ports: list) -> None:
+        nonlocal doors
+        for p in ports or []:
+            doors += (p.get("type") or "") == "Door"
+            walk(p.get("ports") or (p.get("equipped_item") or {}).get("ports"))
+
+    walk(v.get("ports"))
+    sz, sp, ag = v.get("sizes") or {}, v.get("speed") or {}, v.get("agility") or {}
+    g = {t["type"].lower(): t.get("g") for t in (v.get("propulsion") or {}).get("thrusters") or []}
+    d = v.get("description") or {}
+    return {"len": sz.get("length"), "beam": sz.get("beam"), "height": sz.get("height"),
+            "mass": round(v["mass_total"] / 1000, 1) if v.get("mass_total") else None,
+            "scu": v.get("cargo_capacity"), "doors": doors,
+            "scm": sp.get("scm"), "boost": sp.get("boost_forward"), "nav": sp.get("max"),
+            "t_scm": sp.get("zero_to_scm"), "t_nav": sp.get("zero_to_max"),
+            "pitch": ag.get("pitch"), "yaw": ag.get("yaw"), "roll": ag.get("roll"),
+            "pitchb": ag.get("pitch_boosted"), "yawb": ag.get("yaw_boosted"), "rollb": ag.get("roll_boosted"),
+            "g_main": g.get("main"), "g_man": g.get("maneuver"), "g_retro": g.get("retro"),
+            "de": (d.get("de_DE") or "").strip(), "en": (d.get("en_EN") or "").strip()}
 
 
 def extra_slot(slug: str, v: dict, port: str, typ: str, siblings: list[str],
@@ -451,7 +536,7 @@ def build(use_cache: bool = False) -> dict:
         OSError, ValueError: If the Wiki API is unreachable or answers unexpectedly; the
             caller builds the page without the tab in that case.
     """
-    ships, cat, patch = [], {}, None
+    ships, cat, patch, blades = [], {}, None, {}
     for slug, cfg in SHIPS.items():
         v = get(f"v3/vehicles/{slug}", f"vehicle_{slug}", use_cache)["data"]
         patch = patch or v.get("version")
@@ -465,6 +550,24 @@ def build(use_cache: bool = False) -> dict:
             key = f"{s['type']}_{s['size']}"
             if key not in cat:
                 cat[key] = candidates(s["type"], s["size"], use_cache)
+        for s in blade_slots(v):
+            typ, tag = s["cat"].split(":")[1:]
+            if typ not in blades:
+                blades[typ] = blade_catalog(typ, use_cache)
+            c = [] if s.get("fixed") else blades[typ].get(tag, [])
+            stock = next((it for it in c if it["uuid"] == s["default"]), None) or entry(
+                get(f"items/{s['default']}", f"item_{s['default']}", use_cache)["data"])
+            # The game data carry some blades twice (same name, same values); keep one, the stock one first.
+            seen, keep = set(), []
+            for it in [stock, *c]:
+                key = (it["name"], tuple(sorted(it["stats"].items())))
+                if key not in seen:
+                    seen.add(key)
+                    keep.append(it)
+            if s.get("fixed"):
+                s["cat"] = f"{slug}:{s['id']}"
+            cat[s["cat"]] = keep
+            sl.append(s)
         for port, typ in cfg.get("extra", {}).items():
             s, c = extra_slot(slug, v, port, typ, cfg.get("siblings", []), use_cache)
             sl.append(s)
@@ -474,7 +577,7 @@ def build(use_cache: bool = False) -> dict:
         ships.append({"img": img, "imgOf": img_of, "slug": slug, "short": cfg["short"], "name": v["name"],
                       "maker": (v.get("manufacturer") or {}).get("name") or "", "sil": sil,
                       "role": v.get("role"), "career": v.get("career"), "size": v.get("size_class"),
-                      "anch": cfg["anch"], "panch": cfg["panch"], "slots": sl})
+                      "anch": cfg["anch"], "panch": cfg["panch"], "slots": sl, "info": info(v)})
     # Catalogs of the sub-mounts (weapons in turrets, missiles in racks).
     for c in list(cat.values()):
         for it in c:
