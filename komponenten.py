@@ -39,6 +39,7 @@ API = "https://api.star-citizen.wiki/api"
 UA = {"User-Agent": "sc-tools-schiffskauf-planer (github.com/Jaegerfeld)"}
 #: Ship pictures (cropped own side screenshots, see schiffsbilder.py in the author's working folder).
 PICS = HERE / "bilder" / "komponenten"
+SPECIAL = HERE / "sonderfassungen.json"
 #: Local cache for ``--cache`` builds (gitignored).
 CACHE = HERE / "kp_cache"
 
@@ -532,6 +533,23 @@ def extra_slot(slug: str, v: dict, port: str, typ: str, siblings: list[str],
     return slot, [entry(it) for it in found.values()]
 
 
+def special_editions(vehicles: list[dict]) -> list[dict]:
+    """UEX vehicles plus the special editions UEX does not list (``sonderfassungen.json``).
+
+    An edition is a copy of the ship it is built on, with its own id and name. If UEX lists it
+    one day, its record is left out, so that the id in stored fleets stays valid.
+
+    Args:
+        vehicles: UEX ``vehicles`` records.
+    """
+    eds = json.loads(SPECIAL.read_text(encoding="utf-8"))["schiffe"]
+    by = {v["id"]: v for v in vehicles}
+    own = {e["name_full"].lower() for e in eds}
+    return [v for v in vehicles if (v.get("name_full") or "").lower() not in own] + [
+        {**by[e["basis"]], "id": e["id"], "name": e["name"], "name_full": e["name_full"]}
+        for e in eds if e["basis"] in by]
+
+
 def attach_uex(data: dict, vehicles: list[dict]) -> list[str]:
     """Add the UEX vehicle id and full name to every ship, matched by name.
 
@@ -546,6 +564,7 @@ def attach_uex(data: dict, vehicles: list[dict]) -> list[str]:
         Names of ships without a UEX match (their ``uex`` is None).
     """
     # The wiki name is either UEX's short name ("Guardian MX") or its full name with maker ("MISC Hull B").
+    vehicles = special_editions(vehicles)
     by = {}
     for v in vehicles:
         by.setdefault((v.get("name") or "").lower(), v)
