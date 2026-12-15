@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.27.0] – 2026-12-15
+
+### Hinzugefügt
+- **Komponenten: Raketen und Turmwaffen mischen.** Eine Wahl gilt weiter für alle gleichen Plätze einer Halterung oder eines Turms. **Plätze einzeln wählen** in der Auswahl gibt jedem Platz eine eigene Karte, **Dieses Teil für alle Plätze** setzt sie wieder gleich.
+
+### Behoben
+- **Komponenten: Bergbaumodule einzeln wählbar.** Bei Bergbaulasern mit zwei oder drei Modulplätzen (z. B. Arbor MH2, Helix II) galt eine Wahl für alle Plätze. Jetzt hat jeder Platz eine eigene Karte. Gespeicherte Bestückungen bleiben erhalten: Das bisher gewählte Modul steht auf allen Plätzen.
+- **Komponenten:** Der überzählige Punkt am Ende der Werte auf Modulkarten ist weg.
+
 ## [1.26.0] – 2026-12-15
 
 ### Hinzugefügt

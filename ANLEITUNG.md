@@ -75,7 +75,8 @@ Ziel: Du baust bei der Hornet Mk II einen anderen Schild ein und findest heraus,
 
 ### Tipps
 
-- Unter jedem Turm und Raketenwerfer steht eine Unterkarte, zum Beispiel für die Raketen. Eine Wahl dort gilt für alle gleichen Plätze darin.
+- Unter jedem Turm und Raketenwerfer steht eine Unterkarte, zum Beispiel für die Raketen. Eine Wahl dort gilt für alle gleichen Plätze darin. Willst du mischen, klick in der Auswahl auf **Plätze einzeln wählen**; jeder Platz bekommt dann eine eigene Karte. **Dieses Teil für alle Plätze** setzt sie wieder gleich.
+- Bergbau- und Bergungsmodule haben immer je Platz eine eigene Karte, weil man sie oft mischt.
 - Baust du einen anderen Turm oder Raketenwerfer ein, wird die Wahl der Waffen oder Raketen darin zurückgesetzt.
 - Die Auswahl zeigt zuerst nur ingame kaufbare Teile. Entferne den Haken bei **Nur ingame kaufbare zeigen**, um auch Loot, Crafting und Werksteile anderer Varianten zu sehen.
 - **Sortieren nach** ordnet die Auswahl nach einem Wert (Vorgabe: der Hauptwert, z. B. Kühlung), nach Güte, Klasse, Preis oder Name. Der Knopf daneben kehrt die Reihenfolge um. Die Wahl merkt sich der Planer je Komponententyp.
