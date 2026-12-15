@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.28.0] – 2026-12-15
+
+### Hinzugefügt
+- **Komponenten: vier weitere Teach's Specials**, damit 42 Schiffe. Rumpf und Einbauorte wie das Grundschiff; ab Werk laut Spieldaten (Patch 4.10.3) anders:
+  - **Aegis Reclaimer:** Cinch Scraper Module statt ReadyGrip Tractor Module.
+  - **Consolidated Outland Nomad:** Kraftwerk Fortitude statt IonBurst, Schilde Bulwark statt WEB.
+  - **Drake Vulture:** zweites Modul je Bergungskopf ist ein Trawler Scraper Module.
+  - **MISC Starfarer:** Treibstofftanks GSX-HP statt CR-60. Tanks zeigt der Planer nicht, die Karten sind deshalb dieselben wie beim Grundschiff.
+- **Flotte:** Golem und Fortune Teach's Special sind in der gemeinsamen Flotte bekannt, haben hier aber wie ihre Grundschiffe noch keine Draufsicht.
+
 ## [1.27.0] – 2026-12-15
 
 ### Hinzugefügt
