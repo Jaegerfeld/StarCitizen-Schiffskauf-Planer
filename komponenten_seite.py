@@ -182,6 +182,11 @@ KP_CSS = r"""
   #kpPanel .kp-top.nophoto{grid-template-columns:minmax(0,1fr)} #kpPanel .kp-top.nophoto .kp-photo{display:none}
   #kpPanel .kp-photo{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
   #kpPanel .kp-photo img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
+  #kpPanel .kp-photono{display:none} #kpPanel .kp-photo.empty img{display:none}
+  #kpPanel .kp-photo.empty .kp-photono{display:grid;place-items:center;aspect-ratio:2/1;font-size:34px;background:var(--panel2)}
+  .kp-fpic{grid-row:1/3;width:72px;height:48px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--muted);overflow:hidden;cursor:pointer}
+  .kp-fpic:hover{border-color:var(--accent)} .kp-fpic:focus-visible{outline:3px solid var(--accent);outline-offset:2px} .kp-fpic img{display:block;width:100%;height:100%;object-fit:cover}
+  .kp-frow.pic{grid-template-columns:auto minmax(0,1fr) auto} .kp-frow.pic small{grid-column:2} .kp-frow.pic .kp-del{grid-column:3}
   #kpPanel .kp-photo figcaption{padding:5px 10px 6px;font-size:12px;color:var(--muted);line-height:1.35}
   #kpPanel .kp-photo figcaption b{color:var(--ink);font-weight:700}
   @media (max-width:640px){#kpPanel .kp-top{grid-template-columns:minmax(0,1fr)} #kpPanel .kp-photo{max-width:360px}}
@@ -468,9 +473,17 @@ function linkUrl(){const p=new URLSearchParams({kp:ship.slug}); for(const s of S
 // Own stylised top view of the ship from the path data.
 function drawShip(){const g=ship.sil; const [x,y,w,h]=g.viewBox.split(' ');
   // Own side screenshot of the ship (or of the variant with the same hull), when there is one.
-  $k('top').classList.toggle('nophoto',!ship.img);
-  if(ship.img){$k('photoimg').src=ship.img; $k('photoimg').alt=`${T('Seitenansicht','Side view')} ${nm(ship)}`;
-    $k('photocap').innerHTML=`<b>${esc(nm(ship))}</b><br>${ship.imgOf?T(`Bild: ${esc(ship.imgOf)} (gleicher Rumpf)`,`Picture: ${esc(ship.imgOf)} (same hull)`):T('Eigener Screenshot','Own screenshot')}`;}
+  // In the cockpit the player can assign an own picture (SCBilder); then the figure is a button and always shown.
+  const B=window.SCBilder, f=fleetEntry(inst), ref=B&&{kind:'Schiff',id:f?f.id:'',model:nm(ship),name:f&&f.name||''}, own=B?B.url(ref):null;
+  $k('top').classList.toggle('nophoto',!ship.img&&!B);
+  $k('photo').classList.toggle('empty',!own&&!ship.img);
+  if(B){let b=$k('photobtn'); if(!b){b=document.createElement('button'); b.type='button'; b.id='kp-photobtn'; b.className='scp-btn'; b.innerHTML='<span class="kp-photono" aria-hidden="true">🚀</span><span class="scp-tag"></span>'; $k('photoimg').before(b); b.prepend($k('photoimg'));}
+    const a=document.createElement('template'); a.innerHTML=`<i ${B.attr(ref)}></i>`; b.dataset.scp=a.content.firstChild.dataset.scp;
+    b.querySelector('.scp-tag').textContent='🖼 '+(own?T('Bild ändern','Change picture'):T('Eigenes Bild','Own picture'));}
+  if(own||!ship.img){if(own) $k('photoimg').src=own; else $k('photoimg').removeAttribute('src'); $k('photoimg').alt=own?nm(ship):'';
+    $k('photocap').innerHTML=`<b>${esc(nm(ship))}</b><br>${own?T('Dein Bild','Your picture'):T('Noch kein Bild','No picture yet')}`;}
+  else{$k('photoimg').src=ship.img; $k('photoimg').alt=`${T('Seitenansicht','Side view')} ${nm(ship)}`;
+    $k('photocap').innerHTML=`<b>${esc(nm(ship))}</b><br>${ship.imgOf?T(`Bild: ${esc(ship.imgOf)} (gleicher Rumpf)`,`Picture: ${esc(ship.imgOf)} (same hull)`):B?T('Mitgeliefertes Bild','Built-in picture'):T('Eigener Screenshot','Own screenshot')}`;}
   $k('stage').classList.toggle('wide',+w>1.2*+h);
   $k('ship').innerHTML=`<svg id="kp-svg" viewBox="${g.viewBox}" role="img" aria-label="${esc(T('Draufsicht','Top view'))} ${esc(nm(ship))}">
     <defs><pattern id="kp-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="var(--line)" stroke-width=".7"/></pattern></defs>
@@ -805,7 +818,9 @@ function renderFleet(){
   const all=fleetAll();
   $k('fleet').innerHTML=all.length?all.map(f=>{const m=byUex[f.uex], cargo=SCFleet.cargoPosts(f.id);
     const notes=[m?'':T('noch nicht im Komponenten-Planer','not in the component planner yet'),DB.fit[f.id]?T('eigene Bestückung','own loadout'):'',cargo?T('Fracht an Bord (Logbuch)','cargo aboard (ledger)'):''].filter(Boolean);
-    return `<div class="kp-frow"><input type="text" data-name="${esc(f.id)}" value="${esc(f.name)}" placeholder="${esc(label(f,true))}" aria-label="${esc(T('Name für','Name for')+' '+(m?.name||f.model))}" maxlength="40">
+    const B=window.SCBilder, ref={kind:'Schiff',id:f.id,model:f.model||nm(m),name:f.name}, pic=B?B.url(ref)||(m&&m.img):null;
+    const pb=B?`<button type="button" class="kp-fpic" ${B.attr(ref)} aria-label="${esc(T('Bild zuordnen:','Assign picture:')+' '+label(f))}">${pic?`<img src="${pic}" alt="">`:'🖼'}</button>`:'';
+    return `<div class="kp-frow${B?' pic':''}">${pb}<input type="text" data-name="${esc(f.id)}" value="${esc(f.name)}" placeholder="${esc(label(f,true))}" aria-label="${esc(T('Name für','Name for')+' '+(m?.name||f.model))}" maxlength="40">
       <button type="button" class="btn kp-del" data-del="${esc(f.id)}">${T('Entfernen','Remove')}</button><small>${esc(f.model||m?.name||'')}${notes.length?' · '+notes.join(' · '):''}</small></div>`;}).join('')
     :`<p class="kp-empty">${T('Noch keine Schiffe. Füg unten eins hinzu.','No ships yet. Add one below.')}</p>`;
   const n=all.length; $k('minecount').textContent=T(`${n} ${n===1?'Schiff':'Schiffe'} in deiner Flotte`,`${n} ${n===1?'ship':'ships'} in your fleet`);
@@ -871,6 +886,8 @@ function afterMine(){
 }
 // The cargo ledger (or another tab) changed the fleet: refresh buttons and an open dialog.
 SCFleet.onChange(()=>{if($k('mine').open) renderFleet(); afterMine();});
+// Cockpit: the player assigned or removed an own picture.
+document.addEventListener('sc:bilder',()=>{if(inst) drawShip(); if($k('mine').open) renderFleet();});
 // Follow the page language (set by the header switch).
 new MutationObserver(()=>{render(); if(open) openDrawer(open.id); drawShip(); requestAnimationFrame(wires); if($k('mine').open){fillFilters(); renderMine();}}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 // The panel starts hidden: redraw the lines whenever it gets a size (tab shown, window resized).
