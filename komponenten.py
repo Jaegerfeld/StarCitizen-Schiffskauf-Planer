@@ -116,8 +116,8 @@ def side_of(port: str) -> str:
 def subgroups(ports: list | None) -> dict:
     """Sub-mounts of a turret or rack, grouped by kind and size.
 
-    One choice in the page applies to all ``n`` mounts of a group, which keeps the
-    tab simple; the game allows mixing. Salvage modules are the exception: a salvage head
+    One choice in the page applies to all ``n`` mounts of a group until the player splits it;
+    mining modules are always shown one by one (both in komponenten_seite.py). Salvage modules are the exception: a salvage head
     usually carries two different ones (e.g. Cinch and Abrade), so each port is a group of
     its own (``SalvageModifier_1_1``, ``_1_2``) that shares the catalog ``cat``.
 

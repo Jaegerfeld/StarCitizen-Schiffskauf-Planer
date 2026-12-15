@@ -106,6 +106,7 @@ KP_HTML = r"""
       <button type="button" class="kp-x" id="kp-dx" aria-label="Schließen / Close" title="Schließen / Close (Esc)">×</button>
       <h3 id="kp-dtitle">–</h3>
       <p id="kp-dsub"></p>
+      <div class="kp-dsplit" id="kp-dsplit" hidden></div>
       <label><input type="checkbox" id="kp-onlybuy" checked> <span class="de">Nur ingame kaufbare zeigen</span><span class="en">Only show parts buyable in game</span></label>
       <div class="kp-sort"><label for="kp-sortk"><span class="de">Sortieren nach</span><span class="en">Sort by</span></label><select id="kp-sortk"></select>
         <button type="button" class="btn" id="kp-sortr" aria-pressed="false"></button></div>
@@ -297,6 +298,7 @@ KP_CSS = r"""
   .kp-grp:first-child{margin-top:2px}
   .kp-opt .st b{color:var(--ink)}
   .kp-dbtn .btn{min-height:40px}
+  .kp-dsplit{margin:6px 0} .kp-dsplit .btn{min-height:40px}
   .kp-list{overflow:auto;padding:8px 12px 24px;display:flex;flex-direction:column;gap:6px}
   .kp-opt{flex:none;display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;min-height:56px;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font:inherit;cursor:pointer}
   .kp-opt:hover,.kp-opt:focus-visible{border-color:var(--accent)}
@@ -427,11 +429,32 @@ function setup(){
     ANC[s.id]=a; s.row=s.blade?'B':pa?.col||(s.side==='C'?(a[1]<250?'T':'C'):s.side);}
 }
 // Sub-mounts of a slot for the part fitted (or the stock part): weapons in turrets, missiles in racks.
-function subsFor(s,u){const it=item(u); return (it?.sub||[]).map(g=>({id:s.id+'|'+g.k,parent:s,sub:true,type:g.type,size:g.size,n:g.n,cat:g.cat,
-  side:s.side,pos:s.pos,low:s.low,row:s.row,default:(u===stock(s)?(s.subdef||{})[g.k]:null)??g.def??null}));}
-function buildSlots(){SL=[]; for(const s of BASE){SL.push(s); SL.push(...subsFor(s,cur(s)));}}
+// A group of n equal mounts is one card, or n cards (id "group#1" … with no/of/gid) once it is split.
+function subsFor(s,u){const it=item(u); return (it?.sub||[]).flatMap(g=>{const v={id:s.id+'|'+g.k,parent:s,sub:true,type:g.type,size:g.size,n:g.n,cat:g.cat,
+  side:s.side,pos:s.pos,low:s.low,row:s.row,default:(u===stock(s)?(s.subdef||{})[g.k]:null)??g.def??null};
+  return g.n>1&&isSplit(v)?Array.from({length:g.n},(_,i)=>({...v,id:`${v.id}#${i+1}`,gid:v.id,no:i+1,of:g.n,n:1})):[v];});}
+// Mounts usually filled with different parts are always shown one by one; the others when the player asks for it
+// (SPLIT, for this visit) or when single mounts already hold a choice.
+const ALONE=new Set(['MiningModifier']), SPLIT=new Set();
+const splitKey=gid=>inst+' '+gid;
+const isSplit=v=>ALONE.has(v.type)||SPLIT.has(splitKey(v.id))||Object.keys(state).some(k=>k.startsWith(v.id+'#'));
+// Hand the choice of a group (part, "I have it", "buy after all") down to its n mounts.
+function spread(gid,n){for(const o of [state,DB.have[inst],DB.buy[inst]]) if(o&&o[gid]){for(let i=1;i<=n;i++) o[`${gid}#${i}`]??=o[gid]; delete o[gid];}}
+function splitGroup(v){SPLIT.add(splitKey(v.id)); spread(v.id,v.n); changed(); openDrawer(v.id+'#1');}
+// Put the part of one mount into all mounts of its group; a group that need not stay split becomes one card again.
+function sameForAll(v){const u=cur(v), ids=Array.from({length:v.of},(_,i)=>`${v.gid}#${i+1}`), one=!ALONE.has(v.type);
+  for(const o of [DB.have[inst],DB.buy[inst]]) if(o){const all=u&&ids.every(k=>o[k]===u); for(const k of ids) if(one||o[k]!==u) delete o[k]; if(one&&all) o[v.gid]=u;}
+  for(const k of ids) delete state[k];
+  if(u&&u!==stock(v)) for(const k of one?[v.gid]:ids) state[k]=u;
+  SPLIT.delete(splitKey(v.gid)); changed(); openDrawer(one?v.gid:v.id);}
+function buildSlots(){SL=[]; let old=false;
+  for(const s of BASE){
+    // Loadouts saved before 1.27.0 hold one choice for all mining modules of a laser.
+    for(const g of item(cur(s))?.sub||[]){const gid=s.id+'|'+g.k; if(g.n>1&&ALONE.has(g.type)&&state[gid]){spread(gid,g.n); old=true;}}
+    SL.push(s); SL.push(...subsFor(s,cur(s)));}
+  if(old) keepFit();}
 // Place words: side plus top/bottom/nose where known.
-function sideTxt(s){return [s.side==='L'?T('links','left'):s.side==='R'?T('rechts','right'):T('Mitte','centre'),s.pos?T(...POS[s.pos]):''].filter(Boolean).join(' ');}
+function sideTxt(s){return [s.side==='L'?T('links','left'):s.side==='R'?T('rechts','right'):T('Mitte','centre'),s.pos?T(...POS[s.pos]):'',s.no?T(`Platz ${s.no}`,`mount ${s.no}`):''].filter(Boolean).join(' ');}
 
 /* ---------- link ---------- */
 function readHash(){try{const p=new URLSearchParams(location.hash.slice(1)); const slug=p.get('kp'); if(!slug) return false;
@@ -459,16 +482,15 @@ function cardHTML(s){
   // Weapons show damage/s, alpha (one shot) and range; all other types their main value.
   const keys={WeaponGun:['dps','alpha','range'],WeaponMining:['mpow','range'],TractorBeam:['tforce','range'],SalvageModifier:['sspd','srad','seff'],FlightController:['scm','nav','pitch']}[s.type]||[k];
   const val=it?keys.filter(x=>x&&it.stats[x]!=null).map(x=>`${T(STAT[x][0],STAT[x][1])}: <b>${fmtK(x,it.stats[x])}${STAT[x][2]}</b>`).join(' · '):'';
-  const valx=val?val+' · ':'';
   const ch=state[s.id]&&state[s.id]!==stock(s), O=ch?OWN.get(s.id):null;
   // Fitted from own stock, or (nothing swapped yet) how many fitting parts lie in the inventory.
   const fits=ch||s.fixed?0:(KP.catalog[s.cat||`${s.type}_${s.size}`]||[]).filter(x=>x.uuid!==cur(s)&&inv(x)).length;
   const iv=O&&O.n?`<span class="kp-inv yes">✓ ${O.n<(s.n||1)?T(`${O.n} von ${s.n} im Besitz`,`${O.n} of ${s.n} owned`):T('im Besitz','owned')}</span>`
     :fits?`<span class="kp-inv">📦 ${T(`${fits} ${fits===1?'passendes Teil':'passende Teile'} im Inventar`,`${fits} fitting ${fits===1?'part':'parts'} in the inventory`)}</span>`:'';
   return `<button class="kp-card${s.sub?' sub':''}${ch?' changed':''}" data-id="${esc(s.id)}" type="button">
-    <div class="t">${s.n>1?s.n+' × ':''}${T(...KP.types[s.type])} ${s.blade?'':`<span class="kp-sz">S${s.size}</span>`}${s.pos?`<span class="kp-ps${s.low?' low':''}">${T(...POS[s.pos])}</span>`:''}<span class="kp-sd">${s.side==='L'?T('links','left'):s.side==='R'?T('rechts','right'):''}</span>${s.fixed?`<span class="kp-ps">${T('fest','built-in')}</span>`:''}<span class="kp-chg">${T('geändert','changed')}</span></div>
+    <div class="t">${s.n>1?s.n+' × ':''}${T(...KP.types[s.type])} ${s.no?`${s.no}/${s.of} `:''}${s.blade?'':`<span class="kp-sz">S${s.size}</span>`}${s.pos?`<span class="kp-ps${s.low?' low':''}">${T(...POS[s.pos])}</span>`:''}<span class="kp-sd">${s.side==='L'?T('links','left'):s.side==='R'?T('rechts','right'):''}</span>${s.fixed?`<span class="kp-ps">${T('fest','built-in')}</span>`:''}<span class="kp-chg">${T('geändert','changed')}</span></div>
     <div class="n">${it?esc(it.name):s.type==='Paints'?T('Werkslackierung','Factory livery'):T('leer','empty')}</div>
-    <div class="m">${valx}${it?[it.grade?`${T('Güte','Grade')} ${esc(it.grade)}`:'',cls(it)].filter(Boolean).join(' · '):''}</div>${iv}</button>`;
+    <div class="m">${it?[val,it.grade?`${T('Güte','Grade')} ${esc(it.grade)}`:'',cls(it)].filter(Boolean).join(' · '):''}</div>${iv}</button>`;
 }
 // Cards per column, ordered by mount height so the lines do not cross; sub-cards follow their parent.
 function render(){
@@ -641,10 +663,13 @@ function wires(){
 function openDrawer(id){
   open=SL.find(s=>s.id===id); if(!open) return;
   const where=item(cur(open.parent||open))?.name||'';
-  $k('dtitle').textContent=`${open.n>1?open.n+' × ':''}${T(...KP.types[open.type])}${open.blade?'':' S'+open.size}`;
+  $k('dtitle').textContent=`${open.n>1?open.n+' × ':''}${T(...KP.types[open.type])}${open.blade?'':' S'+open.size}${open.no?` · ${T(`Platz ${open.no} von ${open.of}`,`mount ${open.no} of ${open.of}`)}`:''}`;
+  const sp=$k('dsplit'); sp.hidden=!(open.sub&&(open.n>1||open.no));
+  sp.innerHTML=sp.hidden?'':`<button type="button" class="btn">${open.no?T(`Dieses Teil für alle ${open.of} Plätze`,`This part for all ${open.of} mounts`):T(`${open.n} Plätze einzeln wählen`,`Choose the ${open.n} mounts one by one`)}</button>`;
   $k('dsub').textContent=open.type==='Paints'?T('Alle Lackierungen, die laut Spieldaten auf dieses Schiff passen.','All liveries that fit this ship according to the game data.')
     :open.blade?(open.fixed?T('Fest verbaut – laut Spieldaten nicht tauschbar.','Built in – not swappable according to the game data.')
       :T('Passt nur in diesen Schiffstyp. Werte im Vergleich zum Werks-Blade.','Fits this ship type only. Values compared with the stock blade.'))
+    :open.no?T(`Gilt nur für Platz ${open.no} in ${where}. Werte je Stück im Vergleich zum Standardteil.`,`Applies to mount ${open.no} in ${where} only. Values per piece compared with the stock part.`)
     :open.sub?T(`Gilt für ${open.n>1?'alle '+open.n+' Plätze':'den Platz'} in ${where}. Werte je Stück im Vergleich zum Standardteil.`,`Applies to ${open.n>1?'all '+open.n+' mounts':'the mount'} in ${where}. Values per piece compared with the stock part.`)
     :open.fixed&&open.type!=='MissileLauncher'?T(`Fest verbaute Waffe (${sideTxt(open)}) – laut Spieldaten nicht tauschbar.`,`Built-in weapon (${sideTxt(open)}) – not swappable according to the game data.`)
     :open.fixed?T(`Fest verbautes Rack (${sideTxt(open)}) – tauschen kannst du die Raketen darin (Karte darunter).`,`Built-in rack (${sideTxt(open)}) – you can swap the missiles inside (card below).`)
@@ -715,7 +740,7 @@ function fillList(){
 }
 // Fit a part; a new turret or rack resets the choices for its sub-mounts.
 function choose(u){if(!open.sub&&state[open.id]!==u) dropSubs(open.id); state[open.id]=u; changed();}
-function dropSubs(id){for(const k in state) if(k.startsWith(id+'|')) delete state[k];}
+function dropSubs(id){for(const k in state) if(k.startsWith(id+'|')) delete state[k]; for(const k of [...SPLIT]) if(k.startsWith(splitKey(id)+'|')) SPLIT.delete(k);}
 function changed(){keepFit(); syncMerk(); render(); open=open&&(SL.find(s=>s.id===open.id)||open); if(open) fillList();}
 function highlight(){box.querySelectorAll('.kp-card').forEach(c=>c.classList.toggle('sel',!!open&&c.dataset.id===open.id));
   box.querySelectorAll('#kp-wires path').forEach(p=>p.classList.toggle('on',!!open&&p.dataset.id===open.id));}
@@ -723,6 +748,7 @@ function closeDrawer(){const d=$k('drawer'); d.classList.remove('open'); d.setAt
   if(id) box.querySelector(`.kp-card[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});}
 
 /* ---------- events ---------- */
+$k('dsplit').addEventListener('click',e=>{if(!open||!e.target.closest('button')) return; if(open.no) sameForAll(open); else splitGroup(open);});
 $k('dclose').addEventListener('click',closeDrawer);
 $k('dx').addEventListener('click',closeDrawer);
 // A click outside the drawer and outside the cards closes it (cards switch the selection instead).
@@ -733,7 +759,7 @@ $k('sortk').addEventListener('change',e=>{if(!open) return; const o=sortOf(open)
 $k('sortr').addEventListener('click',()=>{if(!open) return; const o=sortOf(open); DB.sort[open.type]={k:$k('sortk').value||o.k,r:!o.r}; persist(); fillList();});
 $k('dreset').addEventListener('click',()=>{delete state[open.id]; if(!open.sub) dropSubs(open.id); changed();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open) closeDrawer();});
-$k('resetall').addEventListener('click',()=>{for(const k in state) delete state[k]; changed();});
+$k('resetall').addEventListener('click',()=>{for(const k in state) delete state[k]; SPLIT.clear(); changed();});
 // "I have it" takes a part off the shopping list, "Buy after all" puts it back; the part stays fitted either way.
 $k('shoplist').addEventListener('click',e=>{const a=e.target.closest('button[data-own]'), b=e.target.closest('button[data-unown]'); if(!a&&!b||!inst) return;
   const h=DB.have[inst]||(DB.have[inst]={}), y=DB.buy[inst]||(DB.buy[inst]={}), id=a?a.dataset.own:b.dataset.unown; if(!state[id]) return;
