@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.31.0] – 2026-12-15
+
+### Behoben
+- **Komponenten: keine Raketenhalter fremder Schiffe mehr.** Die Auswahl zeigte auch Halter, die laut Spieldaten fest zu einem anderen Schiff gehören, zum Beispiel einen zweiten MSD-322 vom Cyclone MT oder den MSD-442 der Syulen. Jetzt stehen dort nur noch Halter, die in das gewählte Schiff passen. Beim Guardian MX ist das allein der eigene Halter.
+- Hattest du einen solchen fremden Halter eingebaut, setzt der Planer diesen Platz auf den Halter ab Werk zurück, samt der Raketen darin.
+
 ## [1.30.0] – 2026-12-15
 
 ### Behoben
