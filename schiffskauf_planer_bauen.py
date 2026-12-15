@@ -43,6 +43,7 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 
+import changelog_en as ce
 import komponenten as kp
 import kopfzeile as kz
 import sc_design as sd
@@ -309,8 +310,7 @@ def fill_header(html):
     html = html.replace("<!--FH_HEADER-->", head)
     html = html.replace("/*FH_CSS*/", kz.CSS + sd.CSS).replace("/*FH_JS*/", kz.JS + sd.JS)
     html = html.replace("<!--SD_FONTS-->", sd.FONTS)
-    return html.replace("<!--FH_DIALOG-->", kz.dialog_html(TOOL, VERSION) + "\n"
-                        + kz.changelog_script(HERE / "CHANGELOG.md"))
+    return html.replace("<!--FH_DIALOG-->", ce.whats_new(TOOL, VERSION, HERE))
 
 
 def main(argv):
