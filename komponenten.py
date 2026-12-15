@@ -132,6 +132,7 @@ def subgroups(ports: list | None) -> dict:
     nsal = 0
     for p in ports or []:
         ts, size = ptypes(p), (p.get("sizes") or {}).get("max")
+        smin = (p.get("sizes") or {}).get("min")
         typ = next((x for x in ("WeaponGun", "Missile", "MiningModifier", "SalvageModifier") if x in ts), None)
         if not typ or not size:
             continue
@@ -141,6 +142,8 @@ def subgroups(ports: list | None) -> dict:
             k = f"{k}_{nsal}"
         g = groups.setdefault(k, {"k": k, "type": typ, "size": size, "n": 0, "def": None,
                                   "cat": f"{typ}_{size}"})
+        if smin and smin < size:
+            g["min"] = smin
         g["n"] += 1
         e = p.get("equipped_item") or {}
         if e.get("type") == typ and not g["def"]:
@@ -182,7 +185,10 @@ def slots(vehicle: dict, show_fixed: bool = False) -> list[dict]:
                             "type": typ, "size": p["sizes"]["max"], "side": side_of(port),
                             "default": (p.get("equipped_item") or {}).get("uuid"),
                             "subdef": {k: g["def"] for k, g in subgroups(p.get("ports")).items()
-                                       if g["def"]}, **({"fixed": True} if fixed else {})})
+                                       if g["def"]},
+                            **({"min": p["sizes"]["min"]} if not fixed and p["sizes"].get("min")
+                               and p["sizes"]["min"] < p["sizes"]["max"] else {}),
+                            **({"fixed": True} if fixed else {})})
                 roots.append(root or p["name"])
             walk(p.get("ports") or [], p["name"], root or p["name"])
 
@@ -346,7 +352,7 @@ def entry(it: dict) -> dict:
     man = it.get("manufacturer")
     sh = shops(it)
     # "k" is the class name of the game: the inventory of the cargo ledger names its items by it.
-    return {"uuid": it["uuid"], "k": it.get("class_name") or "", "name": NAMES.get(it["uuid"], it["name"]),
+    return {"uuid": it["uuid"], "k": it.get("class_name") or "", "size": it.get("size"), "name": NAMES.get(it["uuid"], it["name"]),
             "grade": it.get("grade"), "cls": it.get("class"),
             "maker": man.get("name") if isinstance(man, dict) else man,
             "loot": bool(it.get("is_lootable")), "craft": bool(it.get("is_craftable")),
@@ -361,6 +367,32 @@ def candidates(typ: str, size: int, use_cache: bool) -> list[dict]:
     data = get(f"items?{q}", f"items_{typ}_{size}", use_cache)["data"]
     return [entry(it) for it in data
             if not (it.get("name", "").startswith("<=") or "PLACEHOLDER" in it.get("name", ""))]
+
+
+def add_sizes(s: dict, cat: dict, use_cache: bool) -> None:
+    """Load the candidates of a slot or sub-mount for every size the port accepts.
+
+    A port may take smaller parts as well (the Hornet's nose turret: S2 to S3). The page then
+    reads several catalogs: ``cats`` names them, largest size first. Sizes without any part are
+    left out, and ``min`` is only an input here (removed afterwards).
+
+    Args:
+        s: Slot or sub-mount group with ``type``, ``size`` and perhaps ``min``; changed in place.
+        cat: Catalog by ``<type>_<size>``; missing sizes are added.
+        use_cache: Passed on to ``get``.
+    """
+    keys = []
+    for size in range(s["size"], (s.pop("min", None) or s["size"]) - 1, -1):
+        key = f"{s['type']}_{size}"
+        if key not in cat:
+            found = candidates(s["type"], size, use_cache)
+            if not found and size != s["size"]:
+                continue
+            cat[key] = found
+        if cat[key] or size == s["size"]:
+            keys.append(key)
+    if len(keys) > 1:
+        s["cats"] = keys
 
 
 def blade_slots(vehicle: dict) -> list[dict]:
@@ -518,19 +550,28 @@ def extra_slot(slug: str, v: dict, port: str, typ: str, siblings: list[str],
                 found[it["uuid"]] = it
     stock = (p.get("equipped_item") or {}).get("uuid")
     uuids = [stock] if stock else []
+    racks: dict = {}
     for sib in siblings:
         sv = get(f"v3/vehicles/{sib}", f"vehicle_{sib}", use_cache)["data"]
         sp = next((x for x in sv["ports"] if x["name"] == port), None)
         u = ((sp or {}).get("equipped_item") or {}).get("uuid")
         if u:
             uuids.append(u)
+            # A turret can carry a missile rack (the F7C-M's ball turret). The item data leave that
+            # port empty, only a ship that has the turret fitted names the rack and its missiles.
+            for rp in sp.get("ports") or []:
+                if "MissileLauncher" in ptypes(rp) and u not in racks:
+                    racks[u] = [{**g, "def": None} for g in subgroups(rp.get("ports")).values()]
     for u in uuids:
         if u not in found:
             found[u] = get(f"items/{u}", f"item_{u}", use_cache)["data"]
+    entries = [entry(it) for it in found.values()]
+    for e in entries:
+        e["sub"] += racks.get(e["uuid"], [])
     slot = {"id": port, "port": port, "type": typ, "size": size, "side": "C", "default": stock,
             "cat": f"{slug}:{port}",
             "subdef": {k: g["def"] for k, g in subgroups(p.get("ports")).items() if g["def"]}}
-    return slot, [entry(it) for it in found.values()]
+    return slot, entries
 
 
 def special_editions(vehicles: list[dict]) -> list[dict]:
@@ -623,9 +664,14 @@ def build(use_cache: bool = False) -> dict:
                 s["cat"] = f"{slug}:{s['id']}"
                 cat[s["cat"]] = [entry(get(f"items/{s['default']}", f"item_{s['default']}", use_cache)["data"])]
                 continue
-            key = f"{s['type']}_{s['size']}"
-            if key not in cat:
-                cat[key] = candidates(s["type"], s["size"], use_cache)
+            add_sizes(s, cat, use_cache)
+            if (s["type"] == "MissileLauncher" and s["default"]
+                    and not any(it["uuid"] == s["default"] for k in s.get("cats") or [f"{s['type']}_{s['size']}"]
+                                for it in cat[k])):
+                # The rack in the F7C-M's ball turret: in no item list, bound to this turret. Nothing
+                # else fits, so it counts as built in and only its missiles can be swapped.
+                s["fixed"], s["cat"] = True, f"{slug}:{s['id']}"
+                cat[s["cat"]] = [entry(get(f"items/{s['default']}", f"item_{s['default']}", use_cache)["data"])]
         for s in blade_slots(v):
             typ, tag = s["cat"].split(":")[1:]
             if typ not in blades:
@@ -659,7 +705,6 @@ def build(use_cache: bool = False) -> dict:
     for c in list(cat.values()):
         for it in c:
             for g in it["sub"]:
-                if g["cat"] not in cat:
-                    cat[g["cat"]] = candidates(g["type"], g["size"], use_cache)
+                add_sizes(g, cat, use_cache)
     return {"ships": ships, "catalog": cat, "types": TYPES, "patch": patch,
             "built": time.strftime("%d.%m.%Y")}

@@ -76,6 +76,7 @@ Ziel: Du baust bei der Hornet Mk II einen anderen Schild ein und findest heraus,
 ### Tipps
 
 - Unter jedem Turm und Raketenwerfer steht eine Unterkarte, zum Beispiel für die Raketen. Eine Wahl dort gilt für alle gleichen Plätze darin. Willst du mischen, klick in der Auswahl auf **Plätze einzeln wählen**; jeder Platz bekommt dann eine eigene Karte. **Dieses Teil für alle Plätze** setzt sie wieder gleich.
+- Manche Plätze nehmen mehrere Größen auf, zum Beispiel der Nasenturm der Hornet Mk II (`S2–3`). Die Auswahl zeigt dann die Teile aller passenden Größen; in jeder Zeile steht die Größe des Teils.
 - Bergbau- und Bergungsmodule haben immer je Platz eine eigene Karte, weil man sie oft mischt.
 - Baust du einen anderen Turm oder Raketenwerfer ein, wird die Wahl der Waffen oder Raketen darin zurückgesetzt.
 - Die Auswahl zeigt zuerst nur ingame kaufbare Teile. Entferne den Haken bei **Nur ingame kaufbare zeigen**, um auch Loot, Crafting und Werksteile anderer Varianten zu sehen.

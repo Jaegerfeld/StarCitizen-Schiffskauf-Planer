@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.30.0] – 2026-12-15
+
+### Behoben
+- **Komponenten: Plätze, die mehrere Größen aufnehmen.** Der Planer bot nur Teile der größten Größe an. Jetzt zeigt er alle Größen, die laut Spieldaten passen, und die Karte nennt die Spanne (z. B. `S2–3`):
+  - **Nasenturm der Hornet Mk II** (F7C, Ghost, Tracker, Super Hornet): Waffen S2 und S3.
+  - **Freelancer und Freelancer MIS, äußere Raketenplätze an den Flügeln:** Raketenhalter S3 und S4. Beim Freelancer fehlte dadurch sogar der Halter ab Werk in der Auswahl.
+- **Komponenten: Raketen im Kugelturm der F7C-M.** Baust du den Anvil F7C-M Mk II Ball Turret in eine Hornet Mk II ein, erscheint jetzt auch die Karte für seine acht Raketen S1. Bei der Super Hornet stand der Raketenhalter im Turm als „leer“; jetzt zeigt der Planer Halter und Raketen, und der Raketenschaden zählt mit.
+
 ## [1.29.0] – 2026-12-15
 
 ### Hinzugefügt

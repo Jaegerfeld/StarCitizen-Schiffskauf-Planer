@@ -76,6 +76,7 @@ Goal: you fit a different shield to the Hornet Mk II and find out where to buy i
 ### Tips
 
 - Below each turret and missile rack there is a sub-card, for example for the missiles. A choice there applies to all identical mounts inside. To mix, click **Choose the mounts one by one** in the selection; each mount then gets its own card. **This part for all mounts** makes them equal again.
+- Some mounts take several sizes, for example the nose turret of the Hornet Mk II (`S2–3`). The selection then shows the parts of all fitting sizes; each row names the size of the part.
 - Mining and salvage modules always have one card per mount, because they are often mixed.
 - If you fit a different turret or missile rack, the choice of weapons or missiles inside it is reset.
 - At first the selection shows only parts you can buy in game. Untick **Only show parts buyable in game** to also see loot, crafting and stock parts of other variants.
