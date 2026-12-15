@@ -60,6 +60,7 @@ TYPES = {
     "MiningModifier": ("Bergbaumodul", "Mining module"),
     "SalvageModifier": ("Bergungsmodul", "Salvage module"),
     "FlightController": ("Flight Blade", "Flight blade"),
+    "Paints": ("Lackierung", "Livery"),
 }
 #: Blade types: plug-in modules without a place on the hull. Each sits in its own port and fits
 #: only the ships whose port asks for its tag (``required_tags``). They get a card in the blade
@@ -343,7 +344,8 @@ def entry(it: dict) -> dict:
     """Compact catalog entry of an item as used by the page."""
     man = it.get("manufacturer")
     sh = shops(it)
-    return {"uuid": it["uuid"], "name": NAMES.get(it["uuid"], it["name"]),
+    # "k" is the class name of the game: the inventory of the cargo ledger names its items by it.
+    return {"uuid": it["uuid"], "k": it.get("class_name") or "", "name": NAMES.get(it["uuid"], it["name"]),
             "grade": it.get("grade"), "cls": it.get("class"),
             "maker": man.get("name") if isinstance(man, dict) else man,
             "loot": bool(it.get("is_lootable")), "craft": bool(it.get("is_craftable")),
@@ -398,6 +400,58 @@ def blade_catalog(typ: str, use_cache: bool) -> dict[str, list[dict]]:
                 out.setdefault(tag, []).append(entry(it))
         page += 1
     return out
+
+
+def paint_slot(slug: str, vehicle: dict) -> tuple[dict | None, set]:
+    """Livery port of a ship and the tags a livery may ask for.
+
+    Args:
+        slug: Slug of the ship (part of the catalog key).
+        vehicle: Vehicle record of the Wiki API.
+
+    Returns:
+        ``(slot or None, tags)``: the tags of the port plus the ship's own class name (a few
+        liveries fit one variant only and ask for its class name as well).
+    """
+    for p in vehicle["ports"]:
+        if "Paints" in {c.get("type") for c in p.get("compatible_types") or []}:
+            tags = {t.lower() for t in (p.get("required_tags") or []) + (p.get("port_tags") or [])}
+            if not tags:
+                return None, set()
+            return ({"id": p["name"], "port": p["name"], "type": "Paints", "size": 1, "side": "C", "blade": True,
+                     "default": (p.get("equipped_item") or {}).get("uuid"), "cat": f"paint:{slug}"},
+                    tags | {(vehicle.get("class_name") or "").lower()})
+    return None, set()
+
+
+def paints(use_cache: bool) -> list[tuple[set, dict]]:
+    """All liveries of the game with the tags they ask for, sorted by name.
+
+    Returns:
+        ``(required tags in lower case, catalog entry)`` per livery; liveries without a tag or a name are left out.
+    """
+    out, page, last = [], 1, 1
+    while page <= last:
+        q = urllib.parse.urlencode({"filter[type]": "Paints", "limit": 200, "page": page})
+        d = get(f"items?{q}", f"items_Paints_p{page}", use_cache)
+        last = (d.get("meta") or {}).get("last_page") or 1
+        for it in d["data"]:
+            tags = {t.lower() for t in it.get("required_tags") or []}
+            if not tags or it.get("name", "").startswith("<=") or "PLACEHOLDER" in it.get("name", ""):
+                continue
+            # Grade and class mean nothing on a livery.
+            out.append((tags, {**entry(it), "grade": None, "cls": None, "stats": {}}))
+        page += 1
+    return sorted(out, key=lambda x: x[1]["name"].lower())
+
+
+def add_paint(slug: str, vehicle: dict, liveries: list, sl: list, cat: dict) -> None:
+    """Add the livery slot of a ship and the liveries that fit it (nothing without a fitting one)."""
+    s, tags = paint_slot(slug, vehicle)
+    fit = [e for need, e in liveries if need <= tags]
+    if s and fit:
+        sl.append(s)
+        cat[s["cat"]] = fit
 
 
 def info(v: dict) -> dict:
@@ -537,6 +591,7 @@ def build(use_cache: bool = False) -> dict:
             caller builds the page without the tab in that case.
     """
     ships, cat, patch, blades = [], {}, None, {}
+    liveries = paints(use_cache)
     for slug, cfg in SHIPS.items():
         v = get(f"v3/vehicles/{slug}", f"vehicle_{slug}", use_cache)["data"]
         patch = patch or v.get("version")
@@ -568,6 +623,7 @@ def build(use_cache: bool = False) -> dict:
                 s["cat"] = f"{slug}:{s['id']}"
             cat[s["cat"]] = keep
             sl.append(s)
+        add_paint(slug, v, liveries, sl, cat)
         for port, typ in cfg.get("extra", {}).items():
             s, c = extra_slot(slug, v, port, typ, cfg.get("siblings", []), use_cache)
             sl.append(s)
