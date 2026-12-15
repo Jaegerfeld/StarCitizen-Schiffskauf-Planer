@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.31.1] – 2026-12-15
+
+### Behoben
+- **Komponenten: Energie des Reclaimers.** Beim Aegis Reclaimer und seinem Teach's Special stand „erzeugt 0“, weil das fest verbaute Kraftwerk fehlte. Jetzt zählen seine 28 Segmente mit, und der Planer nennt es unter der Energiebilanz.
+
 ## [1.31.0] – 2026-12-15
 
 ### Behoben

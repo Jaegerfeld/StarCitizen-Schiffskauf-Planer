@@ -208,6 +208,21 @@ def slots(vehicle: dict, show_fixed: bool = False) -> list[dict]:
     return out
 
 
+def built_in_power(vehicle: dict) -> dict | None:
+    """Name and output of the power plant of a ship whose only plant is built in (Aegis Reclaimer).
+
+    It gets no card, because nothing else fits, but counts in the power balance. Ships with a
+    swappable plant next to a built-in one (Starfarer) are left out: the game does not simply
+    add the two (data: 23 and 24 segments fitted, 30 generated).
+    """
+    plants = [p for p in vehicle["ports"] if "PowerPlant" in ptypes(p) and p.get("equipped_item")]
+    if len(plants) != 1 or plants[0].get("editable"):
+        return None
+    it = plants[0]["equipped_item"]
+    gen = ((it.get("resource_network") or {}).get("generation") or {}).get("power")
+    return {"name": it.get("name") or "", "power": gen} if gen else None
+
+
 def _net(it: dict) -> tuple[float | None, float | None, dict]:
     """Power draw, generated amount and signature in the item's first (online) state."""
     st = ((it.get("resource_network") or {}).get("states") or [{}])[0]
@@ -721,7 +736,8 @@ def build(use_cache: bool = False) -> dict:
         ships.append({"img": img, "imgOf": img_of, "slug": slug, "short": cfg["short"], "name": v["name"],
                       "maker": (v.get("manufacturer") or {}).get("name") or "", "sil": sil,
                       "role": v.get("role"), "career": v.get("career"), "size": v.get("size_class"),
-                      "anch": cfg["anch"], "panch": cfg["panch"], "slots": sl, "info": info(v)})
+                      "anch": cfg["anch"], "panch": cfg["panch"], "slots": sl, "info": info(v),
+                      **({"plant": plant} if (plant := built_in_power(v)) else {})})
     # Catalogs of the sub-mounts (weapons in turrets, missiles in racks).
     for c in list(cat.values()):
         for it in c:
