@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.29.0] – 2026-12-15
+
+### Hinzugefügt
+- **Komponenten im Spieler-Cockpit: eigene Bilder.** Ein Klick auf das Schiffsbild oder auf das kleine Bild in „⚙ Schiffe …“ ordnet ein eigenes Bild zu (ab Cockpit 0.37.0). Auf der eigenständigen Seite ändert sich nichts.
+
 ## [1.28.0] – 2026-12-15
 
 ### Hinzugefügt
