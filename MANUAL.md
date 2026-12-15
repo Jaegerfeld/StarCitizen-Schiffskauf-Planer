@@ -20,7 +20,7 @@ The planner shows you where each ship sold in game is cheapest and what is sold 
 - Sort with **Sort by** and the button next to it (**↑ Ascending** / **↓ Descending**). Clicking a column header also sorts, a second click reverses the order.
 - **Show rentals** adds daily rental prices and rental stations.
 - **Reset filters** clears all filters. View and sort order stay.
-- In the header: **DE** / **EN** for the language, **Light / Dark** for the colours, **What’s new?** for the changes.
+- In the header: **DE** / **EN** for the language, **Light / Dark** for the colours, **What’s new?** for the changes. Until you choose one, the page follows your browser's language.
 
 ### Data and storage
 

@@ -507,7 +507,9 @@ const I18N = {
     search:'Ship or manufacturer',budgetPh:'e.g. 5m or 2,500,000',stat:d=>`${d.ships.length} vehicles · ${d.locs.length} locations · game version ${d.patch} · prices reported ${d.from} to ${d.to} · built ${d.generated}`,busy:'Loading …',loaded:'Data loaded:',failed:'Loading failed. The built-in data stays active.',
     roles:{starter:'Starter',cargo:'Cargo',mining:'Mining',salvage:'Salvage',medical:'Medical',repair:'Repair',refuel:'Refuel',exploration:'Exploration',science:'Science',passenger:'Passenger',racing:'Racing',military:'Military',stealth:'Stealth',bomber:'Bomber',interdiction:'Interdiction',construction:'Construction'}}
 };
-let LANG = load(LS.lang)==='en' ? 'en' : 'de';
+// Until a language has been chosen, follow the browser: German for German browsers, English for all others.
+let LANG = load(LS.lang) || (/^de/i.test(navigator.language||'')?'de':'en');
+if(LANG!=='en') LANG='de';
 const t = k => I18N[LANG][k];
 // Format a number in the page language.
 const fmt = n => Number(n).toLocaleString(LANG==='de'?'de-DE':'en-GB');
