@@ -428,7 +428,7 @@ def paints(use_cache: bool) -> list[tuple[set, dict]]:
     """All liveries of the game with the tags they ask for, sorted by name.
 
     Returns:
-        ``(required tags in lower case, catalog entry)`` per livery; liveries without a tag or a name are left out.
+        ``(required tags in lower case, catalog entry)`` per livery; liveries without a tag or a display name are left out.
     """
     out, page, last = [], 1, 1
     while page <= last:
@@ -437,7 +437,9 @@ def paints(use_cache: bool) -> list[tuple[set, dict]]:
         last = (d.get("meta") or {}).get("last_page") or 1
         for it in d["data"]:
             tags = {t.lower() for t in it.get("required_tags") or []}
-            if not tags or it.get("name", "").startswith("<=") or "PLACEHOLDER" in it.get("name", ""):
+            name = it.get("name") or ""
+            # "paint_..." is an internal name: the game has no display name for it (yet).
+            if not tags or name.startswith("<=") or "PLACEHOLDER" in name or name.lower().startswith("paint_"):
                 continue
             # Grade and class mean nothing on a livery.
             out.append((tags, {**entry(it), "grade": None, "cls": None, "stats": {}}))
