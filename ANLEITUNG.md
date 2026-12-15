@@ -20,7 +20,7 @@ Der Planer zeigt dir, wo jedes ingame kaufbare Schiff am günstigsten ist und wa
 - Sortieren mit **Sortieren nach** und dem Knopf daneben (**↑ Aufsteigend** / **↓ Absteigend**). Ein Klick auf eine Spaltenüberschrift sortiert auch, ein zweiter Klick dreht die Richtung um.
 - **Leihschiffe anzeigen** ergänzt Tagesmieten und Mietstationen.
 - **Filter zurücksetzen** leert alle Filter. Ansicht und Sortierung bleiben.
-- In der Kopfzeile: **DE** / **EN** für die Sprache, **Hell / Dunkel** für die Farben, **Was ist neu?** für die Änderungen.
+- In der Kopfzeile: **DE** / **EN** für die Sprache, **Hell / Dunkel** für die Farben, **Was ist neu?** für die Änderungen. Solange du nichts gewählt hast, gilt die Sprache deines Browsers.
 
 ### Daten und Speicherung
 
