@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.26.0] – 2026-12-15
+
+### Hinzugefügt
+- **Komponenten: Argo MOLE Teach's Special**, damit 38 Schiffe. Rumpf und Einbauorte wie die MOLE; ab Werk laut Spieldaten (Patch 4.10.3) andere Mining-Laser: vorn Helix II, links und rechts Klein-S2 statt Arbor MH2. Sie lässt sich zur Flotte hinzufügen, auch wenn UEX sie nicht als eigenes Schiff führt.
+
 ## [1.25.0] – 2026-12-15
 
 ### Hinzugefügt
