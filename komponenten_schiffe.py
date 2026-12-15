@@ -1041,8 +1041,12 @@ SHIPS.update({
     "f7c-r-hornet-tracker-mk-ii": _variant("f7c-hornet-mk-ii", "Anvil F7C-R Hornet Tracker Mk II"),
     "f7c-s-hornet-ghost-mk-ii": _variant("f7c-hornet-mk-ii", "Anvil F7C-S Hornet Ghost Mk II"),
     "f8c-lightning-executive-edition": _variant("f8c-lightning", "Anvil F8C Lightning Executive Edition"),
-    # MOLE Teach's Special: hull and ports of the MOLE, only other stock mining lasers.
+    # Teach's Specials: hull and ports of the base ship, only other stock parts.
     "mole-teachs-special": _variant("mole", "Argo MOLE Teach's Special"),
+    "reclaimer-teachs-special": _variant("reclaimer", "Aegis Reclaimer Teach's Special"),
+    "nomad-teachs-special": _variant("nomad", "Consolidated Outland Nomad Teach's Special"),
+    "vulture-teachs-special": _variant("vulture", "Drake Vulture Teach's Special"),
+    "misc-starfarer-teachs-special": _variant("misc-starfarer", "MISC Starfarer Teach's Special"),
     "c8-pisces": _variant("c8x-pisces-expedition", "Anvil C8 Pisces",
                           drop=("hardpoint_weapon_gun_wing_left", "hardpoint_weapon_gun_wing_right")),
     # Freelancer MIS: two launchers on top of the hull (MISC_Freelancer_MIS.cga, same scale as the base).
