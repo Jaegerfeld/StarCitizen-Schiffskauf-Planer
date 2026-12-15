@@ -460,6 +460,8 @@ function sameForAll(v){const u=cur(v), ids=Array.from({length:v.of},(_,i)=>`${v.
   SPLIT.delete(splitKey(v.gid)); changed(); openDrawer(one?v.gid:v.id);}
 function buildSlots(){SL=[]; let old=false;
   for(const s of BASE){
+    // A stored or linked rack that does not fit (until 1.30.0 racks bound to other ships were offered): back to stock.
+    if(s.type==='MissileLauncher'&&state[s.id]&&!fitting(s).some(x=>x.uuid===state[s.id])){delete state[s.id]; dropSubs(s.id); old=true;}
     // Loadouts saved before 1.27.0 hold one choice for all mining modules of a laser.
     for(const g of item(cur(s))?.sub||[]){const gid=s.id+'|'+g.k; if(g.n>1&&ALONE.has(g.type)&&state[gid]){spread(gid,g.n); old=true;}}
     SL.push(s); SL.push(...subsFor(s,cur(s)));}

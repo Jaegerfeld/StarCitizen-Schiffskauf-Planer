@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       10.12.2026
+# Geändert:       15.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -68,6 +68,9 @@ TYPES = {
 #: bar below the top view, without a line. A new kind of blade (AI, turret, scanning …) needs an
 #: entry here and in TYPES, plus its key values in stats().
 BLADES = {"FlightController"}
+#: Types whose parts may be bound to one ship: such a part and its port name each other's tag
+#: (``required_tags``), so it is offered only there. See fits().
+BOUND = {"MissileLauncher"}
 #: Types that slots() detects on its own; the others only via ``extra`` or as sub-mounts.
 AUTO = {"WeaponGun", "MissileLauncher", "Shield", "PowerPlant", "Cooler", "QuantumDrive", "Radar",
         "WeaponMining", "SalvageHead", "TractorBeam"}
@@ -181,6 +184,7 @@ def slots(vehicle: dict, show_fixed: bool = False) -> list[dict]:
                 fit = (p.get("equipped_item") or {}).get("type")
                 typ = fit if fit in t else sorted(t, key=list(TYPES).index)[0]
                 port = parent or p["name"]
+                tags = [x.lower() for x in p.get("required_tags") or []]
                 out.append({"id": f"{parent}/{p['name']}" if parent else p["name"], "port": port,
                             "type": typ, "size": p["sizes"]["max"], "side": side_of(port),
                             "default": (p.get("equipped_item") or {}).get("uuid"),
@@ -188,6 +192,7 @@ def slots(vehicle: dict, show_fixed: bool = False) -> list[dict]:
                                        if g["def"]},
                             **({"min": p["sizes"]["min"]} if not fixed and p["sizes"].get("min")
                                and p["sizes"]["min"] < p["sizes"]["max"] else {}),
+                            **({"tags": tags} if typ in BOUND and not fixed and tags else {}),
                             **({"fixed": True} if fixed else {})})
                 roots.append(root or p["name"])
             walk(p.get("ports") or [], p["name"], root or p["name"])
@@ -361,12 +366,24 @@ def entry(it: dict) -> dict:
                     if it.get("type") in ("Turret", "MissileLauncher", "WeaponMining", "SalvageHead") else [])}
 
 
-def candidates(typ: str, size: int, use_cache: bool) -> list[dict]:
-    """All items of one type and size (placeholders dropped)."""
+def fits(it: dict, tags: list[str]) -> bool:
+    """Whether a part of a BOUND type fits a port that asks for ``tags`` (lower case, may be empty).
+
+    Both sides count: a rack made for one ship asks for that ship's tag (the Cyclone MT's MSD-322),
+    and a port made for its own rack takes only racks that carry its tag (the Guardian MX).
+    """
+    own = {t.lower().lstrip("$") for t in it.get("tags") or []}
+    need = {t.lower() for t in it.get("required_tags") or []}
+    return need <= set(tags) and set(tags) <= own
+
+
+def candidates(typ: str, size: int, use_cache: bool, tags: list[str] | None = None) -> list[dict]:
+    """All items of one type and size (placeholders dropped), for BOUND types only those that fit ``tags``."""
     q = urllib.parse.urlencode({"filter[type]": typ, "filter[size]": size, "limit": 200})
     data = get(f"items?{q}", f"items_{typ}_{size}", use_cache)["data"]
     return [entry(it) for it in data
-            if not (it.get("name", "").startswith("<=") or "PLACEHOLDER" in it.get("name", ""))]
+            if not (it.get("name", "").startswith("<=") or "PLACEHOLDER" in it.get("name", ""))
+            and (typ not in BOUND or fits(it, tags or []))]
 
 
 def add_sizes(s: dict, cat: dict, use_cache: bool) -> None:
@@ -374,18 +391,20 @@ def add_sizes(s: dict, cat: dict, use_cache: bool) -> None:
 
     A port may take smaller parts as well (the Hornet's nose turret: S2 to S3). The page then
     reads several catalogs: ``cats`` names them, largest size first. Sizes without any part are
-    left out, and ``min`` is only an input here (removed afterwards).
+    left out, and ``min`` is only an input here (removed afterwards). So is ``tags``: a port that
+    asks for a tag gets a catalog of its own (``cat``), with the parts bound to it.
 
     Args:
         s: Slot or sub-mount group with ``type``, ``size`` and perhaps ``min``; changed in place.
         cat: Catalog by ``<type>_<size>``; missing sizes are added.
         use_cache: Passed on to ``get``.
     """
-    keys = []
+    keys, tags = [], s.pop("tags", None) or []
     for size in range(s["size"], (s.pop("min", None) or s["size"]) - 1, -1):
-        key = f"{s['type']}_{size}"
+        # The size stays the last part of the key, the page reads the smallest size from it.
+        key = "_".join([s["type"], *tags, str(size)])
         if key not in cat:
-            found = candidates(s["type"], size, use_cache)
+            found = candidates(s["type"], size, use_cache, tags)
             if not found and size != s["size"]:
                 continue
             cat[key] = found
@@ -393,6 +412,8 @@ def add_sizes(s: dict, cat: dict, use_cache: bool) -> None:
             keys.append(key)
     if len(keys) > 1:
         s["cats"] = keys
+    elif tags:
+        s["cat"] = keys[0]
 
 
 def blade_slots(vehicle: dict) -> list[dict]:
@@ -666,7 +687,7 @@ def build(use_cache: bool = False) -> dict:
                 continue
             add_sizes(s, cat, use_cache)
             if (s["type"] == "MissileLauncher" and s["default"]
-                    and not any(it["uuid"] == s["default"] for k in s.get("cats") or [f"{s['type']}_{s['size']}"]
+                    and not any(it["uuid"] == s["default"] for k in s.get("cats") or [s.get("cat") or f"{s['type']}_{s['size']}"]
                                 for it in cat[k])):
                 # The rack in the F7C-M's ball turret: in no item list, bound to this turret. Nothing
                 # else fits, so it counts as built in and only its missiles can be swapped.
