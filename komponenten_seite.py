@@ -531,7 +531,7 @@ function render(){
 
 /* ---------- totals and shopping list ---------- */
 // The quantum drive does not run during combat and is left out of the power draw.
-function total(key,useState){let t=0;
+function total(key,useState){let t=key==='power'&&ship.plant?ship.plant.power:0;   // built-in plant (Reclaimer) without a card
   for(const s of BASE){const u=useState?cur(s):stock(s); const list=[[s,item(u),1],...subsFor(s,u).map(v=>[v,item(useState?(state[v.id]||v.default):v.default),v.n])];
     for(const [x,it,n] of list){if(key==='pwr'&&x.type==='QuantumDrive') continue; const v=it?.stats?.[key]; if(typeof v==='number') t+=v*n;}}
   return Math.round(t);}
@@ -562,7 +562,7 @@ function renderSum(){
   let h=rows.map(([k,lab])=>{const a=total(k,false),b=total(k,true),d=b-a;
     return `<div><div class="k">${lab}</div><div class="v">${fmt(b)}${d?`<span class="kp-d ${d>0?'up':'down'}">${d>0?'▲ +':'▼ '}${fmt(d)}</span>`:''}</div></div>`}).join('');
   const gen=total('power',true), use=total('pwr',true), ok=gen>=use;
-  h+=`<div><div class="k">${T('Energie: erzeugt / Bedarf*','Power: output / draw*')}</div><div class="v">${fmt(gen)} / ${fmt(use)} <span class="kp-d ${ok?'up':'down'}">${ok?T('✓ reicht','✓ enough'):T('⚠ zu wenig','⚠ too little')}</span></div></div>`;
+  h+=`<div><div class="k">${T('Energie: erzeugt / Bedarf*','Power: output / draw*')}</div><div class="v">${fmt(gen)} / ${fmt(use)} <span class="kp-d ${ok?'up':'down'}">${ok?T('✓ reicht','✓ enough'):T('⚠ zu wenig','⚠ too little')}</span></div>${ship.plant?`<div class="kp-src">${T('Kraftwerk fest verbaut:','Power plant built in:')} ${esc(ship.plant.name)}</div>`:''}</div>`;
   $k('sum').innerHTML=h;
 }
 // Where to buy: cheapest shop with star system, all shops to expand (price per piece, date of the price report).
