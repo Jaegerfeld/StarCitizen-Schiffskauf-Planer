@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.25.0] – 2026-12-15
+
+### Hinzugefügt
+- **Komponenten: Teile aus deinem Inventar.** Der Planer liest das Inventar des Fracht-Logbuchs (nur im selben Browser). In der Auswahl stehen eigene Teile oben in einer eigenen Gruppe, mit Anzahl und Lagerort; die Karten nennen, wie viele passende Teile im Inventar liegen und ob das gewählte Teil im Besitz ist.
+- **Einkaufsliste zieht den Bestand ab**, stückgenau: Liegt ein Schild im Lager und sind zwei geplant, bleibt einer auf der Liste. Vorhandenes steht darunter mit Lagerort. **Ist eingebaut** merkt ein Teil als vorhanden, auch wenn es danach nicht mehr im Lager liegt; **Doch kaufen** setzt es wieder auf die Liste. Ist dasselbe Teil auch für ein anderes Schiff der Flotte geplant, steht das dabei. Die Merker im Cockpit folgen der gekürzten Liste.
+- **Komponenten: Lackierung** als eigener Steckplatz unter der Draufsicht. Zur Wahl stehen alle Lackierungen, die laut Spieldaten (Patch 4.10.3) auf das Schiff passen, bei 36 von 37 Schiffen (für die Vanduul Scythe gibt es keine). Die meisten haben keinen bekannten Preis im Spiel.
+
 ## [1.24.0] – 2026-12-10
 
 ### Hinzugefügt

@@ -81,7 +81,9 @@ Goal: you fit a different shield to the Hornet Mk II and find out where to buy i
 - **Sort by** orders the selection by a value (default: the main value, e.g. cooling), by grade, class, price or name. The button next to it reverses the order. The planner remembers the choice per component type.
 - **Restore stock part** resets one slot, **Reset all to stock** the whole ship.
 - At the very top are the ship's specifications: dimensions, mass, cargo, doors and hatches, speed, acceleration and turn rates. Hover over the ship name to see its description; the **i** button next to it expands it.
-- Below the top view is the **Blades** bar. The flight blade sets speed and agility. If you pick another one (PHB: more agile, TSB: faster), speed and turn rates at the top change, with an arrow for the difference to the stock blade. If a ship has no other blade yet or the blade is built in, the selection says so.
+- **Parts from your inventory:** If you keep the inventory of the cargo ledger in the Trade Planner (or the cockpit), this planner knows it in the same browser. Your own parts come first in the choice, with count and place. The shopping list subtracts them piece by piece: with one shield in storage and two planned, one is left to buy. What you own is listed below. Once a part is built in, click **Is fitted**; it then keeps counting as owned, even when it has left the storage.
+- The card **Livery** in the bar below the top view offers all liveries that fit the ship according to the game data. Most have no known in-game price (mostly real money).
+- Below the top view is the **Livery and blades** bar. The flight blade sets speed and agility. If you pick another one (PHB: more agile, TSB: faster), speed and turn rates at the top change, with an arrow for the difference to the stock blade. If a ship has no other blade yet or the blade is built in, the selection says so.
 - The power balance is simplified: all consumers except the quantum drive run at once, without the weapon power pool.
 - The top view is an own, stylised drawing and not to scale.
 
