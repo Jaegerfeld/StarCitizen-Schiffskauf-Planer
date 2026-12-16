@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.33.1] – 2026-12-16
+
+### Behoben
+- **Komponenten: Qualität rechnet jetzt wie das Spiel.** Heben zwei Materialplätze denselben Wert, zählt das Spiel ihre Änderungen zusammen. Der Planer hatte sie multipliziert und lag bei hoher Qualität etwas zu hoch, zum Beispiel beim Bracer mit Q 1000 bei 41,1 statt 40,8 Kühlung. Nachgeprüft am Fabricator mit dem Schild WEB.
+
 ## [1.33.0] – 2026-12-16
 
 ### Hinzugefügt

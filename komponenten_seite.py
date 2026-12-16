@@ -99,7 +99,7 @@ KP_HTML = r"""
       </div>
       <div class="kp-merk" id="kp-merk" hidden></div>
     </section>
-    <p class="kp-foot"><span class="de">Spieldaten: Star Citizen Wiki API, Kaufpreise: UEX. Draufsicht: eigene, stilisierte Zeichnung nach eigenem Screenshot, nicht maßstäblich. Technische Daten: Star Citizen Wiki API; Höchsttempo NAV mit Nachbrenner führen die Spieldaten nicht. Wirkung der Qualität: Spieldaten; heben zwei Materialplätze denselben Wert, werden sie multipliziert (im Spiel nicht nachgeprüft). * Energiebilanz vereinfacht: alle Verbraucher außer dem Quantum-Antrieb gleichzeitig an, ohne Waffen-Energiepool.</span><span class="en">Game data: Star Citizen Wiki API, prices: UEX. Top view: own stylised drawing from an own screenshot, not to scale. Specifications: Star Citizen Wiki API; the game data carry no NAV top speed with afterburner. Effect of quality: game data; where two material slots raise the same value, they are multiplied (not verified in the game). * Simplified power balance: all consumers except the quantum drive on at once, without the weapon power pool.</span> <span id="kp-stand"></span></p>
+    <p class="kp-foot"><span class="de">Spieldaten: Star Citizen Wiki API, Kaufpreise: UEX. Draufsicht: eigene, stilisierte Zeichnung nach eigenem Screenshot, nicht maßstäblich. Technische Daten: Star Citizen Wiki API; Höchsttempo NAV mit Nachbrenner führen die Spieldaten nicht. Wirkung der Qualität: Spieldaten; heben zwei Materialplätze denselben Wert, werden ihre Änderungen addiert (an einem Schild im Spiel nachgeprüft). * Energiebilanz vereinfacht: alle Verbraucher außer dem Quantum-Antrieb gleichzeitig an, ohne Waffen-Energiepool.</span><span class="en">Game data: Star Citizen Wiki API, prices: UEX. Top view: own stylised drawing from an own screenshot, not to scale. Specifications: Star Citizen Wiki API; the game data carry no NAV top speed with afterburner. Effect of quality: game data; where two material slots raise the same value, their changes are added (verified in the game with a shield). * Simplified power balance: all consumers except the quantum drive on at once, without the weapon power pool.</span> <span id="kp-stand"></span></p>
   </div>
   <aside class="kp-drawer" id="kp-drawer" aria-hidden="true" aria-labelledby="kp-dtitle">
     <div class="kp-dh">
@@ -400,9 +400,10 @@ const QNAME={gpp_health_maxhealth:['Haltbarkeit','Durability'],gpp_quantum_fuelr
   gpp_radar_maxaimassistdistance:['Zielhilfe, größte Entfernung','Aim assist, max. distance'],gpp_weapon_tractor_maxvolume:['Volumen','Volume']};
 const QDEC=new Set(['cool','qspeed','alpha']);
 const TYPE={}; for(const k in KP.catalog) for(const it of KP.catalog[k]) TYPE[it.uuid]??=k.split('_')[0];
-// Effect at quality q with every slot at q: property -> [factor, points]. Two slots on one value are multiplied.
+// Effect at quality q with every slot at q: property -> [factor, points]. The changes of two slots on one value add up, as in the
+// game (Fabricator, 4.10.3: WEB shield, 2160 HP, slots at 665 and 567 -> 2259.56).
 function qEff(uuid,q){const o={}; for(const [,eff] of KP.q.muster[KP.q.teile[uuid][0]]) for(const [p,kind,rs] of eff){
-    const [a,b,x,y]=rs.find(r=>r[0]<=q&&q<=r[1])||rs[rs.length-1], v=b>a?x+(y-x)*(q-a)/(b-a):x, e=o[p]||(o[p]=[1,0]); if(kind==='+') e[1]+=v; else e[0]*=v;}
+    const [a,b,x,y]=rs.find(r=>r[0]<=q&&q<=r[1])||rs[rs.length-1], v=b>a?x+(y-x)*(q-a)/(b-a):x, e=o[p]||(o[p]=[1,0]); if(kind==='+') e[1]+=v; else e[0]+=v-1;}
   return o;}
 const qVal=(k,v,[f,add])=>{const x=v*f+add; return QDEC.has(k)?Math.round(x*10)/10:Math.round(x);};
 const QMEMO={};

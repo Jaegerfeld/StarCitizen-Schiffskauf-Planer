@@ -2,6 +2,11 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versions follow [SemVer](https://semver.org/). German version: [CHANGELOG.md](CHANGELOG.md).
 
+## [1.33.1] – 2026-12-16
+
+### Fixed
+- **Components: quality now calculates like the game.** Where two material slots raise the same value, the game adds their changes. The planner had multiplied them and was slightly too high at high quality, for example 41.1 instead of 40.8 cooling for the Bracer at Q 1000. Verified at the Fabricator with the WEB shield.
+
 ## [1.33.0] – 2026-12-16
 
 ### Added
