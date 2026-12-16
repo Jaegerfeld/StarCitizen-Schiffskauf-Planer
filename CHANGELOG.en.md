@@ -2,6 +2,18 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versions follow [SemVer](https://semver.org/). German version: [CHANGELOG.md](CHANGELOG.md).
 
+## [1.34.0] – 2026-12-16
+
+### Added
+- **Components: your crafted parts.** Pieces you entered with their values in the Trade Planner's inventory are at the very top of the selection, with storage place and values. A click assigns the piece to this slot.
+- **Every piece only once:** if it already sits in another ship or slot, the planner names ship and slot and asks whether to move it. The inventory shows where it is fitted.
+- **Quality per material slot:** card, totals, parts link and material list also calculate with different qualities in one part (for example Q 664/616/616).
+
+## [1.33.1] – 2026-12-16
+
+### Fixed
+- **Components: quality now calculates like the game.** Where two material slots raise the same value, the game adds their changes. The planner had multiplied them and was slightly too high at high quality, for example 41.1 instead of 40.8 cooling for the Bracer at Q 1000. Verified at the Fabricator with the WEB shield.
+
 ## [1.33.0] – 2026-12-16
 
 ### Added

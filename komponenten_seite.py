@@ -99,7 +99,7 @@ KP_HTML = r"""
       </div>
       <div class="kp-merk" id="kp-merk" hidden></div>
     </section>
-    <p class="kp-foot"><span class="de">Spieldaten: Star Citizen Wiki API, Kaufpreise: UEX. Draufsicht: eigene, stilisierte Zeichnung nach eigenem Screenshot, nicht maßstäblich. Technische Daten: Star Citizen Wiki API; Höchsttempo NAV mit Nachbrenner führen die Spieldaten nicht. Wirkung der Qualität: Spieldaten; heben zwei Materialplätze denselben Wert, werden sie multipliziert (im Spiel nicht nachgeprüft). * Energiebilanz vereinfacht: alle Verbraucher außer dem Quantum-Antrieb gleichzeitig an, ohne Waffen-Energiepool.</span><span class="en">Game data: Star Citizen Wiki API, prices: UEX. Top view: own stylised drawing from an own screenshot, not to scale. Specifications: Star Citizen Wiki API; the game data carry no NAV top speed with afterburner. Effect of quality: game data; where two material slots raise the same value, they are multiplied (not verified in the game). * Simplified power balance: all consumers except the quantum drive on at once, without the weapon power pool.</span> <span id="kp-stand"></span></p>
+    <p class="kp-foot"><span class="de">Spieldaten: Star Citizen Wiki API, Kaufpreise: UEX. Draufsicht: eigene, stilisierte Zeichnung nach eigenem Screenshot, nicht maßstäblich. Technische Daten: Star Citizen Wiki API; Höchsttempo NAV mit Nachbrenner führen die Spieldaten nicht. Wirkung der Qualität: Spieldaten; heben zwei Materialplätze denselben Wert, werden ihre Änderungen addiert (an einem Schild im Spiel nachgeprüft). * Energiebilanz vereinfacht: alle Verbraucher außer dem Quantum-Antrieb gleichzeitig an, ohne Waffen-Energiepool.</span><span class="en">Game data: Star Citizen Wiki API, prices: UEX. Top view: own stylised drawing from an own screenshot, not to scale. Specifications: Star Citizen Wiki API; the game data carry no NAV top speed with afterburner. Effect of quality: game data; where two material slots raise the same value, their changes are added (verified in the game with a shield). * Simplified power balance: all consumers except the quantum drive on at once, without the weapon power pool.</span> <span id="kp-stand"></span></p>
   </div>
   <aside class="kp-drawer" id="kp-drawer" aria-hidden="true" aria-labelledby="kp-dtitle">
     <div class="kp-dh">
@@ -383,13 +383,18 @@ const byKey={}; for(const k in KP.catalog) for(const it of KP.catalog[k]) byKey[
 /* ---------- quality of crafted parts ---------- */
 // KP.q (qualitaet_spiel.json, from the game data): muster = patterns, each a list of material slots
 // [name, [[property, "x" factor | "+" points, [[from, to, at from, at to], ...]], ...]]; teile = uuid -> [pattern, [material per slot]].
-// A fitted part is stored as "uuid" (normal quality, as bought) or "uuid.873": crafted with every material slot at 873.
+// A fitted part is stored as "uuid" (normal quality, as bought), "uuid.873" (crafted, every material slot at 873) or
+// "uuid.664.616.616" (quality per slot, in the order of the pattern). What follows the uuid is called spec here.
 const Q0=500, QSTEPS=[500,700,800,900,1000], QROWS=[1,400,500,600,700,800,900,950,1000];
-const baseOf=v=>String(v||'').split('.')[0], qOf=v=>+String(v||'').split('.')[1]||Q0;
+const baseOf=v=>String(v||'').split('.')[0], specOf=v=>String(v||'').split('.').slice(1).join('.');
 const hasQ=it=>!!(it&&KP.q&&KP.q.teile[it.uuid]);
-const withQ=(it,q)=>q!==Q0&&hasQ(it)?`${it.uuid}.${q}`:it.uuid;
-// Stored or linked value in clean form: known part, whole quality from 1 to 1000; null for an unknown part.
-const cleanV=v=>{const it=byKey[baseOf(v)]; return it?withQ(it,Math.min(1000,Math.max(1,Math.round(qOf(v))))):null;};
+// Quality per slot of a spec ("873" or 873 = every slot); null when it does not fit the part.
+function qList(it,q){if(!hasQ(it)||q===''||q==null) return null; const n=KP.q.muster[KP.q.teile[it.uuid][0]].length, a=String(q).split('.').map(x=>Math.min(1000,Math.max(1,Math.round(+x)||Q0)));
+  return a.length===1?Array(n).fill(a[0]):a.length===n?a:null;}
+// Value to store, always written the same way: equal slots as one number, normal quality as the bare uuid.
+function withQ(it,q){const a=qList(it,q); if(!a||a.every(x=>x===Q0)) return it.uuid; return `${it.uuid}.${a.every(x=>x===a[0])?a[0]:a.join('.')}`;}
+// Stored or linked value in clean form: known part, whole qualities from 1 to 1000; null for an unknown part.
+const cleanV=v=>{const it=byKey[baseOf(v)]; return it?withQ(it,specOf(v)):null;};
 // Property of the game data -> key values of the planner, per part type ("range" means something else for a gun than for a tractor beam).
 const QKEY={Cooler:{gpp_itemresource_coolantgeneration:['cool']},PowerPlant:{gpp_itemresource_powergeneration:['power'],gpp_health_maxhealth:['dur']},
   Shield:{gpp_shield_maxhealth:['hp']},QuantumDrive:{gpp_quantum_speed:['qspeed']},WeaponGun:{gpp_weapon_damage:['dps','alpha']},WeaponMining:{gpp_weapon_damage:['mpow']},
@@ -400,18 +405,22 @@ const QNAME={gpp_health_maxhealth:['Haltbarkeit','Durability'],gpp_quantum_fuelr
   gpp_radar_maxaimassistdistance:['Zielhilfe, größte Entfernung','Aim assist, max. distance'],gpp_weapon_tractor_maxvolume:['Volumen','Volume']};
 const QDEC=new Set(['cool','qspeed','alpha']);
 const TYPE={}; for(const k in KP.catalog) for(const it of KP.catalog[k]) TYPE[it.uuid]??=k.split('_')[0];
-// Effect at quality q with every slot at q: property -> [factor, points]. Two slots on one value are multiplied.
-function qEff(uuid,q){const o={}; for(const [,eff] of KP.q.muster[KP.q.teile[uuid][0]]) for(const [p,kind,rs] of eff){
-    const [a,b,x,y]=rs.find(r=>r[0]<=q&&q<=r[1])||rs[rs.length-1], v=b>a?x+(y-x)*(q-a)/(b-a):x, e=o[p]||(o[p]=[1,0]); if(kind==='+') e[1]+=v; else e[0]*=v;}
+// Effect at quality q (one number for every slot, or a list per slot): property -> [factor, points]. The changes of two slots on one value add up, as in the
+// game (Fabricator, 4.10.3: WEB shield, 2160 HP, slots at 665 and 567 -> 2259.56).
+function qEff(uuid,qs){const o={}; KP.q.muster[KP.q.teile[uuid][0]].forEach(([,eff],i)=>{const q=Array.isArray(qs)?qs[i]:qs; for(const [p,kind,rs] of eff){
+    const [a,b,x,y]=rs.find(r=>r[0]<=q&&q<=r[1])||rs[rs.length-1], v=b>a?x+(y-x)*(q-a)/(b-a):x, e=o[p]||(o[p]=[1,0]); if(kind==='+') e[1]+=v; else e[0]+=v-1;}});
   return o;}
 const qVal=(k,v,[f,add])=>{const x=v*f+add; return QDEC.has(k)?Math.round(x*10)/10:Math.round(x);};
 const QMEMO={};
 // A part with the values of quality q; parts without an effect (and quality 500) come back unchanged.
-function atQ(it,q){if(q===Q0||!hasQ(it)) return it; const id=withQ(it,q); if(QMEMO[id]) return QMEMO[id];
-  const stats={...it.stats}, eff=qEff(it.uuid,q), m=QKEY[TYPE[it.uuid]]||{};
+function atQ(it,q){if(!it) return it; const id=withQ(it,q); if(id===it.uuid) return it; if(QMEMO[id]) return QMEMO[id];
+  const stats={...it.stats}, eff=qEff(it.uuid,qList(it,q)), m=QKEY[TYPE[it.uuid]]||{};
   for(const p in eff) for(const k of m[p]||[]) if(typeof stats[k]==='number') stats[k]=qVal(k,stats[k],eff[p]);
-  return QMEMO[id]={...it,q,base:it,stats};}
-const nameQ=it=>it?it.name+(it.q?` · Q ${it.q}`:''):'';
+  return QMEMO[id]={...it,q:specOf(id),v:id,base:it,stats};}
+const qTxt=spec=>'Q '+String(spec).replaceAll('.','/');
+const nameQ=it=>it?it.name+(it.q?` · ${qTxt(it.q)}`:''):'';
+// Slot names with their quality, for a title.
+const qWords=it=>KP.q.muster[KP.q.teile[it.uuid][0]].map(([n],i)=>`${n} ${qList(it,it.q)[i]}`).join(' · ');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>n==null?'–':(typeof n==='number'?n.toLocaleString(L()==='en'?'en-US':'de-DE'):esc(n));
 // Value with its sign for changes in percent (e.g. +25 %), plain otherwise.
@@ -429,8 +438,9 @@ const byUex={}; for(const x of KP.ships) if(x.uex!=null) byUex[x.uex]=x;
 // merk: {shipId:true} for ships whose shopping list is kept as reminders (cockpit only).
 // shop: 'price' (cheapest offer per part) or 'place' (as few places as possible) for the shopping list.
 // buy: same shape – parts to buy although the inventory holds one ("buy after all").
+// sit: {shipId:{slotId:[class, quality, slot DE, slot EN]}} – crafted parts and where they are fitted, for the inventory to show.
 // have: {shipId:{slotId:uuid}} – swapped parts the player already owns; they stay fitted but leave the shopping list.
-const DB=(()=>{const d=load(KEY)||{}, db={v:3,fit:d.fit||{},last:d.last||null,probe:d.probe||null,merk:d.merk||{},shop:d.shop==='place'?'place':'price',have:d.have||{},sort:d.sort&&typeof d.sort==='object'?d.sort:{},buy:d.buy&&typeof d.buy==='object'?d.buy:{}};
+const DB=(()=>{const d=load(KEY)||{}, db={v:3,fit:d.fit||{},last:d.last||null,probe:d.probe||null,merk:d.merk||{},shop:d.shop==='place'?'place':'price',have:d.have||{},sort:d.sort&&typeof d.sort==='object'?d.sort:{},buy:d.buy&&typeof d.buy==='object'?d.buy:{},sit:d.sit&&typeof d.sit==='object'?d.sit:{}};
   // Earlier stands of this tab kept their own ship list (v1: one tick per model, v2: fleet); move it into the shared fleet once.
   const old=Array.isArray(d.fleet)?d.fleet:(d.mine||[]).map(s=>({id:s,slug:s,name:''}));
   const add=old.map(f=>({f,m:model(f.slug)})).filter(x=>x.m&&x.m.uex!=null).map(({f,m})=>({id:f.id,uex:m.uex,model:m.model,name:f.name||''}));
@@ -440,7 +450,8 @@ const DB=(()=>{const d=load(KEY)||{}, db={v:3,fit:d.fit||{},last:d.last||null,pr
 let inst=null, linkSlug=null;   // shown fleet entry (or LINK) and the model of the ship in preview (opened by a link or "View")
 // Display name "[Hersteller] [Schiffsname]" (UEX full name).
 const nm=x=>x?(x.model||x.short||x.name):'';
-const persist=()=>save(KEY,DB);
+function persist(){const was=JSON.stringify(DB.sit||{}); DB.sit=sits(); save(KEY,DB);
+  if(JSON.stringify(DB.sit)!==was) window.dispatchEvent(new CustomEvent('sc:einbau'));}
 const fleetAll=()=>SCFleet.read().ships;
 const slugOf=f=>f&&byUex[f.uex]?byUex[f.uex].slug:null;
 // Ships this tab can plan (model with a top view); the others are listed in the dialog only.
@@ -459,18 +470,49 @@ function loadFit(id){return STATE[id]||(STATE[id]={...(DB.fit[id]||{})});}
 
 /* ---------- inventory (cargo ledger of the Handels-Planer, key sc_inventar_v1) ---------- */
 // What lies in the storages: class name (or English name, for items typed in by hand) -> {n, at:[[place, n]]}.
+// A crafted part counts by its stored value instead ('q:uuid.664.616.616'): pieces of equal quality are interchangeable.
+// out: how many of them are not in the storage (fitted or carried); they still are the player's.
 let INV=new Map(), INVSIG='';
+const byCls={}; for(const u in byKey) if(byKey[u].k) byCls[byKey[u].k.toLowerCase()]??=byKey[u];
 // Returns false when the items are the same as before (the ledger publishes after every save).
 function invRead(){let o=null; try{o=JSON.parse(localStorage.getItem('sc_inventar_v1')||'null');}catch(e){}
-  const sig=JSON.stringify(o&&o.items||[]); if(sig===INVSIG) return false; INVSIG=sig; INV=new Map();
-  for(const y of o&&Array.isArray(o.items)?o.items:[]){const n=Math.floor(+y.c||0); if(n<1) continue;
-    const k=y.k?'k:'+String(y.k).toLowerCase():'n:'+String(y.en||'').trim().toLowerCase(), e=INV.get(k)||{n:0,at:[]};
-    e.n+=n; const p=e.at.find(a=>a[0]===(y.ln||'')); if(p) p[1]+=n; else e.at.push([y.ln||'',n]); INV.set(k,e);}
+  const sig=JSON.stringify([o&&o.items||[],o&&o.aus||[]]); if(sig===INVSIG) return false; INVSIG=sig; INV=new Map();
+  for(const [y,out] of [...(o&&Array.isArray(o.items)?o.items:[]).map(y=>[y,0]),...(o&&Array.isArray(o.aus)?o.aus:[]).map(y=>[y,1])]){const n=Math.floor(+y.c||0); if(n<1) continue;
+    const pt=y.q&&byCls[String(y.k||'').toLowerCase()], v=pt?withQ(pt,String(y.q).replaceAll('/','.')):'';
+    if(out&&!specOf(v)) continue;
+    const k=specOf(v)?'q:'+v:y.k?'k:'+String(y.k).toLowerCase():'n:'+String(y.en||'').trim().toLowerCase(), e=INV.get(k)||{n:0,at:[]};
+    e.n+=n; if(out){e.out=(e.out||0)+n; INV.set(k,e); continue;} const p=e.at.find(a=>a[0]===(y.ln||'')); if(p) p[1]+=n; else e.at.push([y.ln||'',n]); INV.set(k,e);}
   return true;}
-// The ledger does not tell the quality yet, so a part planned with another quality never counts as owned by itself.
-function inv(it){if(!it||it.q||!INV.size) return null; const a=it.k?INV.get('k:'+it.k.toLowerCase()):null, b=INV.get('n:'+String(it.name).trim().toLowerCase());
+function inv(it){if(!it||!INV.size) return null; if(it.q) return INV.get('q:'+it.v)||null; const a=it.k?INV.get('k:'+it.k.toLowerCase()):null, b=INV.get('n:'+String(it.name).trim().toLowerCase());
   return a&&b?{n:a.n+b.n,at:[...a.at,...b.at]}:a||b||null;}
-const invAt=e=>e.at.map(([p,n])=>`${n} × ${p||T('ohne Ort','no place')}`).join(', ');
+const invAt=e=>[...e.at.map(([p,n])=>`${n} × ${p||T('ohne Ort','no place')}`),...(e.out?[`${e.out} × ${T('eingebaut oder dabei','fitted or carried')}`]:[])].join(', ');
+/* ---------- crafted pieces of the player: which ship holds them ---------- */
+// Pieces of a fitted choice: a group of n equal mounts holds n of them.
+function fitN(m,fits,id){const [b,g]=id.split('|'); if(!g||g.includes('#')) return 1; const s=m?.slots.find(x=>x.id===b);
+  return item(fits[b]||s?.default)?.sub?.find(x=>x.k===g)?.n||1;}
+// Slot in words in language i (0 German, 1 English): part type, size, side, mount.
+function fitTxt(m,id,it,i){const [b,g]=id.split('|'), s=m?.slots.find(x=>x.id===b), no=(/#(\d+)$/.exec(id)||[])[1], pos=m?.panch[s?.port]?.pos;
+  const w=[s?.side==='L'?['links','left']:s?.side==='R'?['rechts','right']:['Mitte','centre'],pos&&POS[pos],no&&[`Platz ${no}`,`mount ${no}`]].filter(Boolean).map(x=>x[i]).join(' ');
+  return `${KP.types[g?TYPE[it.uuid]:s?.type||TYPE[it.uuid]]?.[i]||''} S${it.size||s?.size||''} (${w})`.trim();}
+const fitsOf=id=>id===inst?state:STATE[id]||DB.fit[id]||{};
+function sits(){const o={}; for(const f of fleet()){const m=model(slugOf(f)), fits=fitsOf(f.id); for(const k in fits){const it=specOf(fits[k])&&item(fits[k]); if(!it||!it.q||!it.k) continue;
+    (o[f.id]=o[f.id]||{})[k]=[it.k,it.q.replaceAll('.','/'),fitTxt(m,k,it,0),fitTxt(m,k,it,1)];}}
+  return o;}
+// Mounts of the fleet that hold this crafted part, without the given one.
+function holders(v,skip){const o=[]; for(const f of fleet()){const m=model(slugOf(f)), fits=fitsOf(f.id); for(const k in fits) if(fits[k]===v&&!(f.id===inst&&k===skip)) o.push({ship:f.id,slot:k,n:fitN(m,fits,k),txt:`${label(f)} · ${fitTxt(m,k,item(v),L()==='en'?1:0)}`});}
+  return o;}
+// The player's crafted pieces that fit a slot, best first.
+function pieces(s){if(s.fixed||!KP.q) return []; const ok=new Set(fitting(s).map(x=>x.uuid));
+  return [...INV.keys()].filter(k=>k.startsWith('q:')&&ok.has(baseOf(k.slice(2)))).map(k=>item(k.slice(2))).sort((a,b)=>mainCmp(s,a,b));}
+// Put one's own piece into the open slot. When every piece of it sits in another mount, it moves here after asking.
+function assign(v){let s=open; const e=INV.get('q:'+v); if(!e||inst===LINK){choose(v); return;}
+  const split=s.sub&&(s.n||1)>e.n, n=split?1:s.n||1, hs=holders(v,s.id), move=[]; let free=e.n-hs.reduce((a,h)=>a+h.n,0);
+  for(const h of hs){if(free>=n) break; move.push(h); free+=h.n;}
+  if(move.length&&!confirm(T(`„${nameQ(item(v))}“ ist schon eingesetzt: ${move.map(h=>h.txt).join(', ')}.\n\nHierher umziehen? Dort kommt wieder das Standardteil hinein.`,`“${nameQ(item(v))}” is already fitted: ${move.map(h=>h.txt).join(', ')}.\n\nMove it here? The stock part goes back in there.`))) return;
+  for(const h of move){for(const o of [h.ship===inst?state:STATE[h.ship],DB.fit[h.ship],DB.have[h.ship],DB.buy[h.ship]]) if(o) delete o[h.slot];
+    for(const o of [DB.fit,DB.have,DB.buy]) if(o[h.ship]&&!Object.keys(o[h.ship]).length) delete o[h.ship];}
+  if(split){splitGroup(s); s=open;}
+  (DB.have[inst]=DB.have[inst]||{})[s.id]=v; if(DB.buy[inst]) delete DB.buy[inst][s.id]; choose(v);}
 invRead();
 // Own change events: inside the cockpit and on the same page; "storage" tells about other browser tabs.
 function invChanged(){if(!invRead()||!inst) return; syncMerk(); render(); if(open) fillList();}
@@ -480,7 +522,7 @@ window.addEventListener('storage',e=>{if(e.key==='sc_inventar_v1'||e.key===null)
 /* ---------- slots ---------- */
 function stock(s){return s.default;}
 function cur(s){return state[s.id]||stock(s);}
-function item(v){return atQ(byKey[baseOf(v)],qOf(v));}
+function item(v){return atQ(byKey[baseOf(v)],specOf(v));}
 // Parts that fit a slot. Some mounts take several sizes (the Hornet's nose turret: S2 and S3); cats then lists one catalog per size, largest first.
 const fitting=s=>(s.cats||[s.cat||`${s.type}_${s.size}`]).flatMap(k=>KP.catalog[k]||[]);
 const minSize=s=>s.cats?+s.cats[s.cats.length-1].split('_').pop():s.size;
@@ -563,11 +605,11 @@ function cardHTML(s){
     return `${T(STAT[x][0],STAT[x][1])}: <b>${fmtK(x,it.stats[x])}${STAT[x][2]}</b>${d?` <span class="kp-d ${(LOWER.has(x)?d<0:d>0)?'up':'down'}" title="${esc(T('gegenüber normaler Qualität (500)','compared with normal quality (500)'))}">${d>0?'+':''}${fmt(d)}</span>`:''}`;}).join(' · '):'';
   const ch=state[s.id]&&state[s.id]!==stock(s), O=ch?OWN.get(s.id):null;
   // Fitted from own stock, or (nothing swapped yet) how many fitting parts lie in the inventory.
-  const fits=ch||s.fixed?0:fitting(s).filter(x=>x.uuid!==cur(s)&&inv(x)).length;
+  const fits=ch||s.fixed?0:fitting(s).filter(x=>x.uuid!==cur(s)&&inv(x)).length+pieces(s).length;
   const iv=O&&O.n?`<span class="kp-inv yes">✓ ${O.n<(s.n||1)?T(`${O.n} von ${s.n} im Besitz`,`${O.n} of ${s.n} owned`):T('im Besitz','owned')}</span>`
     :fits?`<span class="kp-inv">📦 ${T(`${fits} ${fits===1?'passendes Teil':'passende Teile'} im Inventar`,`${fits} fitting ${fits===1?'part':'parts'} in the inventory`)}</span>`:'';
   return `<button class="kp-card${s.sub?' sub':''}${ch?' changed':''}" data-id="${esc(s.id)}" type="button">
-    <div class="t">${s.n>1?s.n+' × ':''}${T(...KP.types[s.type])} ${s.no?`${s.no}/${s.of} `:''}${s.blade?'':`<span class="kp-sz">${sizeTxt(s)}</span>`}${s.pos?`<span class="kp-ps${s.low?' low':''}">${T(...POS[s.pos])}</span>`:''}<span class="kp-sd">${s.side==='L'?T('links','left'):s.side==='R'?T('rechts','right'):''}</span>${s.fixed?`<span class="kp-ps">${T('fest','built-in')}</span>`:''}${it?.q?`<span class="kp-q" title="${esc(T('Gecraftet mit dieser Qualität','Crafted with this quality'))}">Q ${it.q}</span>`:''}<span class="kp-chg">${T('geändert','changed')}</span></div>
+    <div class="t">${s.n>1?s.n+' × ':''}${T(...KP.types[s.type])} ${s.no?`${s.no}/${s.of} `:''}${s.blade?'':`<span class="kp-sz">${sizeTxt(s)}</span>`}${s.pos?`<span class="kp-ps${s.low?' low':''}">${T(...POS[s.pos])}</span>`:''}<span class="kp-sd">${s.side==='L'?T('links','left'):s.side==='R'?T('rechts','right'):''}</span>${s.fixed?`<span class="kp-ps">${T('fest','built-in')}</span>`:''}${it?.q?`<span class="kp-q" title="${esc(T('Gecraftet mit dieser Qualität','Crafted with this quality')+': '+qWords(it))}">${qTxt(it.q)}</span>`:''}<span class="kp-chg">${T('geändert','changed')}</span></div>
     <div class="n">${it?esc(it.name):s.type==='Paints'?T('Werkslackierung','Factory livery'):T('leer','empty')}</div>
     <div class="m">${it?[val,it.grade?`${T('Güte','Grade')} ${esc(it.grade)}`:'',cls(it)].filter(Boolean).join(' · '):''}</div>${iv}</button>`;
 }
@@ -658,7 +700,7 @@ const mark=(o,s)=>{const h=o[inst]; return !!(h&&h[s.id]&&h[s.id]===state[s.id])
 let OWN=new Map();
 function allot(){const m=new Map(), left={};
   for(const s of swapped()){const u=state[s.id], n=s.n||1;
-    if(mark(DB.have,s)){m.set(s.id,{n,man:true}); continue;} if(mark(DB.buy,s)) continue;
+    if(mark(DB.have,s)){m.set(s.id,{n,man:true,e:specOf(u)?inv(item(u)):null}); if(specOf(u)&&m.get(s.id).e){if(!(u in left)) left[u]=inv(item(u)).n; left[u]=Math.max(0,left[u]-n);} continue;} if(mark(DB.buy,s)) continue;
     const e=inv(item(u)); if(!e) continue; if(!(u in left)) left[u]=e.n; const g=Math.min(n,left[u]); left[u]-=g; if(g) m.set(s.id,{n:g,man:false,e});}
   return m;}
 const need=s=>(s.n||1)-(OWN.get(s.id)?.n||0);
@@ -667,16 +709,16 @@ const paint=it=>/^paint|_paint/i.test(it?.k||'');
 const toBuy=()=>swapped().filter(s=>need(s)>0&&!item(state[s.id])?.q);
 // Parts planned with another quality than 500: no shop sells them, they have to be crafted.
 const toCraft=()=>swapped().filter(s=>need(s)>0&&item(state[s.id])?.q);
-const matTxt=it=>{const [m,mats]=KP.q.teile[it.uuid]; return KP.q.muster[m].map(([n],i)=>`${esc(n)}: <b>${esc(mats[i])}</b>`).join(' · ');};
+const matTxt=it=>{const [m,mats]=KP.q.teile[it.uuid], a=qList(it,it.q); return KP.q.muster[m].map(([n],i)=>`${esc(n)}: <b>${esc(mats[i])}</b> Q ${a[i]}`).join(' · ');};
 function craftHtml(cr){if(!cr.length) return '';
   return `<div class="kp-owned"><h4>${T('Selbst craften','To craft yourself')} (${cr.length})</h4><ul>${cr.map(s=>{const it=item(state[s.id]), n=need(s);
-    return `<li><span>${n>1?n+' × ':''}<b>${esc(nameQ(it))}</b> · ${T(...KP.types[s.type])} ${partSize(s,it)} (${sideTxt(s)})<br>${T(`Material mit Qualität ${it.q}`,`Material of quality ${it.q}`)}: ${matTxt(it)}${it.buy?`<br>${T('In normaler Qualität kaufbar ab','Buyable in normal quality from')} ${fmt(it.buy.price)} aUEC`:''}</span><span class="kp-ob"><button type="button" class="btn" data-own="${esc(s.id)}" aria-label="${esc(T('Habe ich schon','I have it')+': '+nameQ(it))}">${T('Habe ich schon','I have it')}</button></span></li>`;}).join('')}</ul></div>`;}
+    return `<li><span>${n>1?n+' × ':''}<b>${esc(nameQ(it))}</b> · ${T(...KP.types[s.type])} ${partSize(s,it)} (${sideTxt(s)})<br>${T('Material','Material')}: ${matTxt(it)}${it.buy?`<br>${T('In normaler Qualität kaufbar ab','Buyable in normal quality from')} ${fmt(it.buy.price)} aUEC`:''}</span><span class="kp-ob"><button type="button" class="btn" data-own="${esc(s.id)}" aria-label="${esc(T('Habe ich schon','I have it')+': '+nameQ(it))}">${T('Habe ich schon','I have it')}</button></span></li>`;}).join('')}</ul></div>`;}
 // Other ships of the fleet that plan with the same part from the inventory.
 const alsoFor=u=>fleet().filter(f=>f.id!==inst&&Object.entries(STATE[f.id]||DB.fit[f.id]||{}).some(([k,v])=>v===u&&(DB.have[f.id]||{})[k]!==u)).map(f=>label(f));
 function ownedHtml(own){if(!own.length) return '';
   return `<div class="kp-owned"><h4>${T('Schon vorhanden – nicht auf der Einkaufsliste','Already owned – not on the shopping list')} (${own.length})</h4><ul>${own.map(s=>{const it=item(state[s.id]), O=OWN.get(s.id), n=O.n, al=O.man?[]:alsoFor(state[s.id]);
-    const src=O.man?T('von dir als vorhanden markiert','marked as owned by you'):`📦 ${T('im Inventar','in the inventory')}: ${esc(invAt(O.e))}`;
-    return `<li><span>${n>1?n+' × ':''}<b>${esc(nameQ(it)||'?')}</b> · ${T(...KP.types[s.type])}${s.blade?'':` ${partSize(s,it)} (${sideTxt(s)})`}<br>${src}${al.length?` · ⚠ ${T('auch eingeplant für','also planned for')} ${esc(al.join(', '))}`:''}</span><span class="kp-ob">${!O.man&&n===(s.n||1)?`<button type="button" class="btn" data-own="${esc(s.id)}" data-fit="1" aria-label="${esc(T('Ist eingebaut','Is fitted')+': '+(it?.name||''))}" title="${esc(T('Zählt weiter als vorhanden, auch wenn das Teil danach nicht mehr im Lager liegt','Keeps counting as owned, even when the part has left the storage'))}">${T('Ist eingebaut','Is fitted')}</button>`:''}<button type="button" class="btn" data-unown="${esc(s.id)}" aria-label="${esc((it?.q?T('Doch craften','Craft after all'):T('Doch kaufen','Buy after all'))+': '+nameQ(it))}">${it?.q?T('Doch craften','Craft after all'):T('Doch kaufen','Buy after all')}</button></span></li>`;}).join('')}</ul></div>`;}
+    const src=O.man&&it?.q?(O.e?`📦 ${T('dein Stück','your piece')}: ${esc(invAt(O.e))}`:T('dein Stück, im Inventar nicht eingetragen','your piece, not listed in the inventory')):O.man?T('von dir als vorhanden markiert','marked as owned by you'):`📦 ${T('im Inventar','in the inventory')}: ${esc(invAt(O.e))}`;
+    return `<li><span>${n>1?n+' × ':''}<b>${esc(nameQ(it)||'?')}</b> · ${T(...KP.types[s.type])}${s.blade?'':` ${partSize(s,it)} (${sideTxt(s)})`}<br>${src}${al.length?` · ⚠ ${T('auch eingeplant für','also planned for')} ${esc(al.join(', '))}`:''}</span><span class="kp-ob">${!O.man&&!it?.q&&n===(s.n||1)?`<button type="button" class="btn" data-own="${esc(s.id)}" data-fit="1" aria-label="${esc(T('Ist eingebaut','Is fitted')+': '+(it?.name||''))}" title="${esc(T('Zählt weiter als vorhanden, auch wenn das Teil danach nicht mehr im Lager liegt','Keeps counting as owned, even when the part has left the storage'))}">${T('Ist eingebaut','Is fitted')}</button>`:''}<button type="button" class="btn" data-unown="${esc(s.id)}" aria-label="${esc((it?.q?T('Doch craften','Craft after all'):T('Doch kaufen','Buy after all'))+': '+nameQ(it))}">${it?.q?T('Doch craften','Craft after all'):T('Doch kaufen','Buy after all')}</button></span></li>`;}).join('')}</ul></div>`;}
 function renderShop(){
   OWN=allot(); const all=swapped(), ch=toBuy(), cr=toCraft(), own=all.filter(s=>OWN.has(s.id)), out=$k('shoplist'), mode=DB.shop;
   for(const b of $k('mode').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
@@ -750,7 +792,7 @@ let dq=Q0;                 // quality the list calculates with: that of the fitt
 const ladOpen=new Set();   // parts whose ladder is unfolded (until another slot opens)
 function openDrawer(id){
   const was=open?.id; open=SL.find(s=>s.id===id); if(!open) return;
-  if(was!==id){dq=item(cur(open))?.q||Q0; ladOpen.clear(); $k('drawer').scrollTop=$k('dlist').scrollTop=0;}
+  if(was!==id){dq=+item(cur(open))?.q||Q0; ladOpen.clear(); $k('drawer').scrollTop=$k('dlist').scrollTop=0;}
   const where=item(cur(open.parent||open))?.name||'';
   $k('dtitle').textContent=`${open.n>1?open.n+' × ':''}${T(...KP.types[open.type])}${open.blade?'':' '+sizeTxt(open)}${open.no?` · ${T(`Platz ${open.no} von ${open.of}`,`mount ${open.no} of ${open.of}`)}`:''}`;
   const sp=$k('dsplit'); sp.hidden=!(open.sub&&(open.n>1||open.no));
@@ -821,7 +863,7 @@ function ladderHtml(it){const [m,mats]=KP.q.teile[it.uuid], pat=KP.q.muster[m], 
     `<tr${q===Q0?' class="nrm"':''}><td>${q}${q===Q0?' '+T('normal','normal'):''}</td>${props.map(p=>`<td>${val(p,q)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <ul>${pat.map(([n,f],i)=>`<li>${esc(n)}: <b>${esc(mats[i])}</b> → ${f.length?f.map(x=>nam(x[0])).join(', '):T('ohne Wirkung','no effect')}</li>`).join('')}</ul>`;}
 function fillList(){
-  const s=open; fillQual(s); const fit=baseOf(cur(s)), fitQ=qOf(cur(s)); const k=MAIN[s.type]; const lac=s.type==='Paints'; const only=$k('onlybuy').checked&&!lac; $k('onlybuy').closest('label').hidden=lac; const base=item(stock(s));
+  const s=open; fillQual(s); const fit=baseOf(cur(s)), fitQ=item(cur(s))?.q||'', own=pieces(s); const k=MAIN[s.type]; const lac=s.type==='Paints'; const only=$k('onlybuy').checked&&!lac; $k('onlybuy').closest('label').hidden=lac; const base=item(stock(s));
   const all=fitting(s).map(it=>atQ(it,dq));
   // Nothing buyable fits (e.g. the Hornet's nose turret, which no shop sells): show every fitting part instead of a dead end.
   const mine=it=>!!inv(it);
@@ -832,30 +874,38 @@ function fillList(){
   const nMine=list.filter(mine).length; if(nMine) list=[...list.filter(mine),...list.filter(it=>!mine(it))];
   const dl=$k('dlist');
   if(s.blade&&!lac&&all.length<=1){forced=false; list=all.slice();}
-  if(!list.length){dl.innerHTML=`<p class="kp-empty">${T('Keine ingame kaufbare Alternative bekannt. Haken oben entfernen, um auch nicht kaufbare Teile zu sehen (Loot, Crafting, Werksteile anderer Varianten).','No buyable alternative known. Untick the box above to also see parts you cannot buy (loot, crafting, stock parts of other variants).')}</p>`;return;}
+  if(!list.length&&!own.length){dl.innerHTML=`<p class="kp-empty">${T('Keine ingame kaufbare Alternative bekannt. Haken oben entfernen, um auch nicht kaufbare Teile zu sehen (Loot, Crafting, Werksteile anderer Varianten).','No buyable alternative known. Untick the box above to also see parts you cannot buy (loot, crafting, stock parts of other variants).')}</p>`;return;}
   let lastG=null;
-  const alone=s.blade&&!lac&&all.length<=1?`<p class="kp-forced">${s.fixed?T('Dieses Blade ist fest verbaut.','This blade is built in.'):T(`Für dieses Schiff gibt es noch kein anderes Blade im Spiel (Spielstand ${(KP.patch||'–').split('-')[0]}).`,`There is no other blade for this ship in the game yet (game version ${(KP.patch||'–').split('-')[0]}).`)}</p>`:'';
-  dl.innerHTML=alone+(forced?`<p class="kp-forced">${T('Für diesen Steckplatz ist kein kaufbares Teil bekannt. Gezeigt werden deshalb alle passenden Teile (Loot, Crafting, Werksteile anderer Varianten).','No buyable part is known for this slot. All fitting parts are shown instead (loot, crafting, stock parts of other variants).')}</p>`:'')+list.map((it,i)=>{
-    const e=inv(it);
-    const sts=Object.entries(it.stats).filter(([kk,v])=>v!=null&&STAT[kk]).map(([kk,v])=>{const b=base?.stats?.[kk]; const d=(typeof v==='number'&&typeof b==='number')?Math.round((v-b)*10)/10:0;
+  // Values of a part with the difference to the stock part.
+  const stTxt=it=>Object.entries(it.stats).filter(([kk,v])=>v!=null&&STAT[kk]).map(([kk,v])=>{const b=base?.stats?.[kk]; const d=(typeof v==='number'&&typeof b==='number')?Math.round((v-b)*10)/10:0;
       const good=LOWER.has(kk)?d<0:d>0; const lb=`${T(STAT[kk][0],STAT[kk][1])} ${fmtK(kk,v)}${STAT[kk][2]}`; return `${kk===so.k?`<b>${lb}</b>`:lb}${d?` <span class="kp-d ${good?'up':'down'}">${d>0?'+':''}${fmt(d)}</span>`:''}`}).join(' · ');
-    const on=it.uuid===fit, same=on&&(it.q||Q0)===fitQ;
-    const tags=(it.uuid===stock(s)&&!it.q?`<span class="kp-tag">${T('Standard','Stock')}</span>`:'')+(on?`<span class="kp-tag on">${T('verbaut','fitted')}${same?'':fitQ===Q0?` (${T('normal','normal')})`:` (Q ${fitQ})`}</span>`:'')+(e?`<span class="kp-tag inv">✓ ${T('im Besitz','owned')}</span>`:'');
+  // The player's crafted pieces come first, each with its place and the ship that holds it.
+  const ownHtml=own.length?`<h4 class="kp-grp">🛠 ${T('Deine gecrafteten Teile','Your crafted parts')}</h4>`+own.map(it=>{const e=inv(it), hs=holders(it.v,s.id), here=cur(s)===it.v;
+    return `<button type="button" class="kp-opt have${here?' cur':''}" data-v="${esc(it.v)}"><span class="on">${esc(it.name)}<span class="kp-tag on" title="${esc(qWords(it))}">${qTxt(it.q)}</span>${here?`<span class="kp-tag on">${T('verbaut','fitted')}</span>`:''}</span>
+      <span class="op"><b>${e.n} ${T('Stück',e.n===1?'piece':'pieces')}</b>${hs.length?T('schon eingesetzt','already fitted'):here?'':T('nicht zugewiesen','not assigned')}</span><span class="os inv">📦 ${esc(invAt(e))}</span>
+      ${hs.length?`<span class="os">🚀 ${T('eingesetzt in','fitted in')}: ${esc(hs.map(h=>h.txt).join(', '))}</span>`:''}<span class="os st">${stTxt(it)||'&nbsp;'}</span></button>`;}).join('')+(nMine||!list.length?'':`<h4 class="kp-grp">${T('Alle passenden Teile','All fitting parts')}</h4>`):'';
+  const alone=s.blade&&!lac&&all.length<=1?`<p class="kp-forced">${s.fixed?T('Dieses Blade ist fest verbaut.','This blade is built in.'):T(`Für dieses Schiff gibt es noch kein anderes Blade im Spiel (Spielstand ${(KP.patch||'–').split('-')[0]}).`,`There is no other blade for this ship in the game yet (game version ${(KP.patch||'–').split('-')[0]}).`)}</p>`:'';
+  dl.innerHTML=ownHtml+alone+(forced?`<p class="kp-forced">${T('Für diesen Steckplatz ist kein kaufbares Teil bekannt. Gezeigt werden deshalb alle passenden Teile (Loot, Crafting, Werksteile anderer Varianten).','No buyable part is known for this slot. All fitting parts are shown instead (loot, crafting, stock parts of other variants).')}</p>`:'')+list.map((it,i)=>{
+    const e=inv(it);
+    const sts=stTxt(it);
+    const on=it.uuid===fit, same=on&&(it.q||'')===fitQ;
+    const tags=(it.uuid===stock(s)&&!it.q?`<span class="kp-tag">${T('Standard','Stock')}</span>`:'')+(on?`<span class="kp-tag on">${T('verbaut','fitted')}${same?'':fitQ?` (${qTxt(fitQ)})`:` (${T('normal','normal')})`}</span>`:'')+(e?`<span class="kp-tag inv">✓ ${T('im Besitz','owned')}</span>`:'');
     const own=i===0&&nMine?`<h4 class="kp-grp">📦 ${T('In deinem Inventar','In your inventory')}</h4>`:nMine&&i===nMine?`<h4 class="kp-grp">${T('Nicht im Inventar','Not in the inventory')}</h4>`:''; if(own) lastG=null;
     const g=grpOf(so.k,it), gh=own+(g!=null&&g!==lastG?`<h4 class="kp-grp">${esc(g)}</h4>`:''); lastG=g;
     return gh+`<button type="button" class="kp-opt${same?' cur':''}${e?' have':''}" data-u="${it.uuid}">
       <span class="on">${esc(it.name)}${tags}</span>
-      <span class="op">${it.q?`<b>${T('craften','craft')} Q ${it.q}</b>${it.buy?`${T('normal','normal')} ${fmt(it.buy.price)} aUEC`:''}`:it.buy?`<b>${fmt(it.buy.price)} aUEC</b>${esc(it.buy.shop)}`:lac?`<b>–</b>${T('kein Spielpreis','no in-game price')}`:`<b>–</b>${T('nicht kaufbar','not buyable')}${it.loot?' · Loot':''}${it.craft?' · Crafting':''}`}</span>
+      <span class="op">${it.q?`<b>${T('craften','craft')} ${qTxt(it.q)}</b>${it.buy?`${T('normal','normal')} ${fmt(it.buy.price)} aUEC`:''}`:it.buy?`<b>${fmt(it.buy.price)} aUEC</b>${esc(it.buy.shop)}`:lac?`<b>–</b>${T('kein Spielpreis','no in-game price')}`:`<b>–</b>${T('nicht kaufbar','not buyable')}${it.loot?' · Loot':''}${it.craft?' · Crafting':''}`}</span>
       <span class="os">${[s.cats?'S'+it.size:'',it.maker&&it.maker!=='Unknown'?esc(it.maker):'',it.grade?`${T('Güte','Grade')} ${esc(it.grade)}`:'',cls(it),dq!==Q0&&!it.q?(it.craft?T('Qualität ohne Wirkung','quality has no effect'):T('nicht craftbar, normale Werte','not craftable, normal values')):''].filter(Boolean).join(' · ')}</span>
       ${e?`<span class="os inv">📦 ${esc(invAt(e))}</span>`:''}${sts||!lac?`<span class="os st">${sts||'&nbsp;'}</span>`:''}</button>${hasQ(it)&&!s.fixed?`<details class="kp-lad" data-l="${it.uuid}"${ladOpen.has(it.uuid)?' open':''}><summary aria-label="${esc(T('Qualitätsstufen','Quality levels')+': '+it.name)}">${T('Qualitätsstufen','Quality levels')}</summary>${ladOpen.has(it.uuid)?ladderHtml(byKey[it.uuid]):''}</details>`:''}`}).join('');
-  dl.querySelectorAll('.kp-opt').forEach(b=>b.addEventListener('click',()=>choose(withQ(byKey[b.dataset.u],dq))));
+  dl.querySelectorAll('.kp-opt').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v||withQ(byKey[b.dataset.u],dq); if(INV.has('q:'+v)) assign(v); else choose(v);}));
   dl.querySelectorAll('.kp-lad').forEach(d=>d.addEventListener('toggle',()=>{const u=d.dataset.l; if(!d.open){ladOpen.delete(u); return;}
     if(!ladOpen.has(u)){ladOpen.add(u); d.insertAdjacentHTML('beforeend',ladderHtml(byKey[u]));}}));
 }
 // Fit a part; a new turret or rack resets the choices for its sub-mounts (the same one in another quality keeps them).
 function choose(u){if(!open.sub&&baseOf(cur(open))!==baseOf(u)) dropSubs(open.id); state[open.id]=u; changed();}
 function dropSubs(id){for(const k in state) if(k.startsWith(id+'|')) delete state[k]; for(const k of [...SPLIT]) if(k.startsWith(splitKey(id)+'|')) SPLIT.delete(k);}
-function changed(){keepFit(); syncMerk(); render(); open=open&&(SL.find(s=>s.id===open.id)||open); if(open) fillList();}
+// A crafted part taken out of its slot is free again: its assignment goes with it.
+function changed(){const h=DB.have[inst]; if(h) for(const k in h) if(specOf(h[k])&&state[k]!==h[k]) delete h[k]; keepFit(); syncMerk(); render(); open=open&&(SL.find(s=>s.id===open.id)||open); if(open) fillList();}
 function highlight(){box.querySelectorAll('.kp-card').forEach(c=>c.classList.toggle('sel',!!open&&c.dataset.id===open.id));
   box.querySelectorAll('#kp-wires path').forEach(p=>p.classList.toggle('on',!!open&&p.dataset.id===open.id));}
 function closeDrawer(){const d=$k('drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden','true'); document.body.classList.remove('kp-open'); const id=open?.id; open=null; highlight();
@@ -1007,7 +1057,7 @@ else{if(DB.probe&&model(DB.probe.slug)){linkSlug=DB.probe.slug; STATE[LINK]={...
   const fl=fleet(), f=fl.find(x=>x.id===DB.last)||fl[0];
   if(linkSlug&&(DB.last===LINK||!f)){inst=LINK; ship=model(linkSlug); state=STATE[LINK];}
   else if(f){inst=f.id; ship=model(slugOf(f)); state=loadFit(f.id);} else state={};}
-setup(); drawShip(); render();
+setup(); drawShip(); render(); persist();
 // Hook for a host page (the cockpit's jump from a ship's name): open a fleet ship; false if it has no top view here.
 window.KPX={open(id){const f=fleetEntry(id); if(!f||!slugOf(f)) return false; if(id!==inst) show(id); return true;}};
 // A loadout link opens the tab (S and the page's render() are the ship list's; the cockpit has neither).
