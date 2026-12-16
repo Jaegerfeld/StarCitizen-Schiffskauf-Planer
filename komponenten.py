@@ -692,7 +692,7 @@ def quality(cat: dict, patch: str | None) -> dict | None:
     if patch and not patch.startswith(q["patch"]):
         print(f"  Hinweis: Qualitätsdaten sind von {q['patch']}, die Komponenten von {patch}. Bitte neu bauen.")
     known = {it["uuid"] for c in cat.values() for it in c}
-    return {"patch": q["patch"], "muster": q["muster"], "teile": {u: t for u, t in q["teile"].items() if u in known}}
+    return {"patch": q["patch"], "muster": q["muster"], "teile": {u: t[:2] for u, t in q["teile"].items() if u in known}}
 
 
 def build(use_cache: bool = False) -> dict:

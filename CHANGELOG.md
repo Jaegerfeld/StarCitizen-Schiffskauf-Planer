@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.34.0] – 2026-12-16
+
+### Hinzugefügt
+- **Komponenten: Deine gecrafteten Teile.** Stücke, die du im Inventar des Handels-Planers mit ihren Werten eingetragen hast, stehen in der Auswahl ganz oben, mit Lagerort und Werten. Ein Klick weist das Stück diesem Platz zu.
+- **Jedes Stück nur einmal:** Steckt es schon in einem anderen Schiff oder Platz, nennt der Planer Schiff und Platz und fragt, ob es umziehen soll. Das Inventar zeigt, wo es eingesetzt ist.
+- **Qualität je Materialplatz:** Karte, Summen, Teile-Link und Materialliste rechnen auch mit verschiedenen Qualitäten in einem Teil (zum Beispiel Q 664/616/616).
+
 ## [1.33.1] – 2026-12-16
 
 ### Behoben
