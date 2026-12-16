@@ -2,6 +2,17 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versions follow [SemVer](https://semver.org/). German version: [CHANGELOG.md](CHANGELOG.md).
 
+## [1.33.0] – 2026-12-16
+
+### Added
+- **Components: calculate with quality.** Crafted parts can be better than bought ones. In the selection you set the quality: normal (500), 700, 800, 900, 1000 or your own value. The list recalculates all craftable parts, and a click fits the part with that quality. Card, totals and link follow.
+- **Quality levels per part** to unfold: values from quality 1 to 1000, for power plants the thresholds at which the power changes, plus the material per slot and what it does.
+- **“To craft yourself”** below the shopping list names the planned parts with quality and material. They have no purchase price and do not count in the total.
+- Based on the game data of patch 4.10.3. The calculation uses the same quality in every material slot. Where two slots raise the same value, they are multiplied; this has not been verified in the game yet.
+
+### Changed
+- **Phone:** head and list of the selection now scroll together, the × stays in view.
+
 ## [1.32.1] – 2026-12-15
 
 ### Changed

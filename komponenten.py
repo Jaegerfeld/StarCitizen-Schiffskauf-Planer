@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       15.12.2026
+# Geändert:       16.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -40,6 +40,9 @@ UA = {"User-Agent": "sc-tools-schiffskauf-planer (github.com/Jaegerfeld)"}
 #: Ship pictures (cropped own side screenshots, see schiffsbilder.py in the author's working folder).
 PICS = HERE / "bilder" / "komponenten"
 SPECIAL = HERE / "sonderfassungen.json"
+#: Effect of material quality on crafted parts, from the game data; built in the Bauplan-Planer repo
+#: (werkzeuge/spieldaten/qualitaet_bauen.py) and copied here with every patch.
+QUALITY = HERE / "qualitaet_spiel.json"
 #: Local cache for ``--cache`` builds (gitignored).
 CACHE = HERE / "kp_cache"
 
@@ -675,6 +678,23 @@ def picture(slug: str, cfg: dict) -> tuple[str | None, str | None]:
     return uri, (SHIPS[key]["short"] if key != slug and key in SHIPS else None)
 
 
+def quality(cat: dict, patch: str | None) -> dict | None:
+    """Quality data for the parts of the catalog, or None without the file (the page then leaves quality out).
+
+    Args:
+        cat: Finished catalog.
+        patch: Game version of the catalog; a mismatch only prints a note here, the page shows it as well.
+    """
+    if not QUALITY.exists():
+        print(f"  Hinweis: {QUALITY.name} fehlt, der Komponenten-Planer rechnet ohne Qualität.")
+        return None
+    q = json.loads(QUALITY.read_text(encoding="utf-8"))
+    if patch and not patch.startswith(q["patch"]):
+        print(f"  Hinweis: Qualitätsdaten sind von {q['patch']}, die Komponenten von {patch}. Bitte neu bauen.")
+    known = {it["uuid"] for c in cat.values() for it in c}
+    return {"patch": q["patch"], "muster": q["muster"], "teile": {u: t for u, t in q["teile"].items() if u in known}}
+
+
 def build(use_cache: bool = False) -> dict:
     """Build the data of the components tab for all ships.
 
@@ -743,5 +763,5 @@ def build(use_cache: bool = False) -> dict:
         for it in c:
             for g in it["sub"]:
                 add_sizes(g, cat, use_cache)
-    return {"ships": ships, "catalog": cat, "types": TYPES, "patch": patch,
+    return {"ships": ships, "catalog": cat, "types": TYPES, "patch": patch, "q": quality(cat, patch),
             "built": time.strftime("%d.%m.%Y")}

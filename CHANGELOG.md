@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.33.0] – 2026-12-16
+
+### Hinzugefügt
+- **Komponenten: Rechnen mit Qualität.** Gecraftete Teile können besser sein als gekaufte. In der Auswahl stellst du die Qualität ein: normal (500), 700, 800, 900, 1000 oder einen eigenen Wert. Die Liste rechnet alle craftbaren Teile um, und ein Klick baut das Teil mit dieser Qualität ein. Karte, Summen und Link rechnen mit.
+- **Qualitätsstufen je Teil** zum Aufklappen: Werte von Qualität 1 bis 1000, bei Kraftwerken die Schwellen, ab denen sich die Energie ändert, dazu das Material je Platz und was es bewirkt.
+- **„Selbst craften“** unter der Einkaufsliste nennt die geplanten Teile mit Qualität und Material. Sie haben keinen Kaufpreis und zählen nicht in die Summe.
+- Grundlage sind die Spieldaten von Patch 4.10.3. Gerechnet wird mit derselben Qualität auf jedem Materialplatz. Heben zwei Plätze denselben Wert, werden sie multipliziert; das ist im Spiel noch nicht nachgeprüft.
+
+### Geändert
+- **Handy:** Kopf und Liste der Auswahl scrollen jetzt zusammen, das × bleibt sichtbar.
+
 ## [1.32.1] – 2026-12-15
 
 ### Geändert
