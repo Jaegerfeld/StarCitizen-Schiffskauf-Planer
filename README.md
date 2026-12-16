@@ -39,6 +39,8 @@ Purchase and rental prices, vehicle data and terminals: [UEX](https://uexcorp.sp
 community reports and can lag behind the game, so verify in game before buying.
 Components, slots and key values: [Star Citizen Wiki API](https://api.star-citizen.wiki) (live-patch game data,
 including UEX prices per shop). The top views are own drawings made from own screenshots.
+Effect of material quality on crafted parts: game data (`qualitaet_spiel.json`). The file is built in the
+[Blueprint Planner](https://github.com/Jaegerfeld/StarCitizen-Bauplan-Planer) with `werkzeuge/spieldaten/qualitaet_bauen.py`; rebuild it on each patch and copy it here.
 Cargo corrections (`laderaum_spiel.json`): where the game data (`Game2.dcb`) and [FleetYards.net](https://fleetyards.net)
 agree on a cargo value that differs from UEX, the page shows the game value with the UEX value below it.
 
