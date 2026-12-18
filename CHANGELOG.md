@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.35.0] – 2026-12-18
+
+### Hinzugefügt
+- **Komponenten: Drake Corsair und Aegis Avenger Titan, dazu Avenger Stalker, Warlock und Titan Renegade**, damit 47 Schiffe. Draufsicht nach eigenen Top-Screenshots, Einbauorte aus der Geometrie der Spieldaten (Patch 4.10.3), Schiffsbild aus eigener Seitenansicht. Die Avenger-Varianten haben denselben Rumpf und dieselben Plätze wie die Titan.
+- **Corsair:** Im Hangar stehen die Flügel hochgeklappt und wirken von oben breiter. Die Flügelwaffen und Raketenhalter sitzen deshalb an der Stelle entlang des gezeichneten Flügels, die sie in den Daten haben.
+
 ## [1.34.0] – 2026-12-16
 
 ### Hinzugefügt

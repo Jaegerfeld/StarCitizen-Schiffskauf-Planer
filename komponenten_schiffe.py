@@ -420,6 +420,28 @@ def asgard() -> dict:
     return {"viewBox": "0 1 880 1123", "outline": _sym(left, cx, ox, oy), "details": [], "circles": []}
 
 
+def corsair() -> dict:
+    """Drake Corsair, silhouette v1 (whole outline: wings folded up in the hangar, seen in perspective),
+    accepted on 18.12.2026."""
+    ox, oy = 1100, 280
+    pts = [(1700, 318), (1730, 335), (1760, 365), (1790, 400), (1796, 470), (1840, 500), (1847, 640),
+           (1870, 655), (1880, 715), (1950, 727), (2400, 866), (2425, 930), (2412, 984), (2040, 972),
+           (1962, 966), (1912, 972), (1850, 945), (1848, 1170), (1835, 1193), (1640, 1193), (1607, 1170),
+           (1607, 990), (1512, 984), (1450, 968), (1137, 984), (1137, 952), (1150, 934), (1462, 765),
+           (1500, 727), (1580, 727), (1607, 700), (1613, 600), (1627, 470), (1640, 420), (1660, 360),
+           (1680, 330)]
+    return {"viewBox": "17 18 1328 915", "outline": _path(pts, ox, oy), "details": [], "circles": []}
+
+
+def avenger() -> dict:
+    """Aegis Avenger Titan, silhouette v1 (left half, mirrored at x = 1720), accepted on 18.12.2026."""
+    ox, oy, cx = 1330, 360, 1720
+    left = [(1720, 395), (1695, 405), (1672, 440), (1650, 470), (1600, 560), (1540, 680), (1470, 800),
+            (1410, 905), (1385, 960), (1373, 1060), (1385, 1110), (1400, 1122), (1600, 1152), (1628, 1215),
+            (1650, 1268), (1720, 1272)]
+    return {"viewBox": "23 15 734 917", "outline": _sym(left, cx, ox, oy), "details": [], "circles": []}
+
+
 #: Ships of the tab, in display order. Keys are slugs of the Star Citizen Wiki API.
 #: ``short``: display name "[Hersteller] [Schiffsname]" (as UEX ``name_full``; fallback if UEX has no match);
 #: ``anch``: generic mount positions per component type and side (L/R/C list);
@@ -1013,6 +1035,56 @@ SHIPS: dict[str, dict] = {
             "hardpoint_cooler_rear": {"xy": [303, 665], "col": "L"},
         },
     },
+    "corsair": {
+        "short": "Drake Corsair", "sil": corsair,
+        "anch": {},
+        # Points from the game data (18.12.2026): hardpoints of DRAK_Corsair.cga (4.10.3), 16.6 px/m, nose y = 318,
+        # centre x = 1703, hull turned by about 1.6 degrees. The wings stand folded up and look far wider from
+        # above, so the wing mounts sit along the drawn wing at their share of the wing length in the data.
+        # Power plant and cooler B share a spot in the data and are drawn apart.
+        "panch": {
+            "hardpoint_chin_weapon_left": {"xy": [562, 118], "pos": "nase", "low": True},
+            "hardpoint_chin_weapon_right": {"xy": [648, 118], "pos": "nase", "low": True},
+            "hardpoint_cheek_weapon_left": {"xy": [532, 107], "pos": "nase", "low": True},
+            "hardpoint_cheek_weapon_right": {"xy": [677, 107], "pos": "nase", "low": True},
+            "hardpoint_manned_turret_left": {"xy": [540, 238], "pos": "oben"},
+            "hardpoint_manned_turret_right": {"xy": [711, 238], "pos": "oben"},
+            "hardpoint_tail_turret": {"xy": [622, 746], "pos": "oben"},
+            "hardpoint_weapon_wing_top": {"xy": [242, 609], "pos": "oben"},
+            "hardpoint_weapon_wing_bottom": {"xy": [263, 658], "pos": "unten", "low": True},
+            "hardpoint_wing_right_missile_mount_a": {"xy": [896, 574], "pos": "oben"},
+            "hardpoint_wing_right_missile_mount_b": {"xy": [961, 585], "pos": "oben"},
+            "hardpoint_wing_right_missile_mount_c": {"xy": [1030, 596], "pos": "oben"},
+            "hardpoint_wing_right_missile_mount_d": {"xy": [1094, 607], "pos": "oben"},
+            "hardpoint_radar": {"xy": [652, 155], "col": "R"},
+            "hardpoint_power_plant_a": {"xy": [538, 713], "col": "L"},
+            "hardpoint_cooler_a": {"xy": [539, 744], "col": "L"},
+            "hardpoint_shield_generator_a": {"xy": [717, 728], "col": "R"},
+            "hardpoint_power_plant_b": {"xy": [564, 498], "col": "L"},
+            "hardpoint_cooler_b": {"xy": [563, 472], "col": "L"},
+            "hardpoint_quantum_drive": {"xy": [680, 451], "col": "R"},
+        },
+    },
+    "avenger-titan": {
+        "short": "Aegis Avenger Titan", "sil": avenger,
+        "anch": {},
+        # Points from the game data (18.12.2026): hardpoints of AEGS_Avenger.cga (4.10.3), 39.2 px/m, nose
+        # y = 395, centre x = 1720. The quantum drive is moved 1.2 m back from the power plant.
+        "panch": {
+            "hardpoint_weapon_class2_nose": {"xy": [390, 86], "pos": "nase", "low": True},
+            "hardpoint_weapon_gun_class1_left_wing": {"xy": [247, 513], "pos": "unten", "low": True},
+            "hardpoint_weapon_gun_class1_right_wing": {"xy": [533, 513], "pos": "unten", "low": True},
+            "hardpoint_weapon_missilerack_left_wing": {"xy": [172, 630], "pos": "unten", "low": True},
+            "hardpoint_weapon_missilerack_right_wing": {"xy": [608, 630], "pos": "unten", "low": True},
+            "hardpoint_radar": {"xy": [390, 68]},
+            "hardpoint_power_plant": {"xy": [390, 579]},
+            "hardpoint_cooler_left": {"xy": [293, 582], "col": "L"},
+            "hardpoint_cooler_right": {"xy": [487, 582], "col": "R"},
+            "hardpoint_shield_generator_left": {"xy": [252, 619], "col": "L"},
+            "hardpoint_shield_generator_right": {"xy": [528, 619], "col": "R"},
+            "hardpoint_quantum_drive": {"xy": [390, 679]},
+        },
+    },
 }
 
 
@@ -1047,6 +1119,10 @@ SHIPS.update({
     "nomad-teachs-special": _variant("nomad", "Consolidated Outland Nomad Teach's Special"),
     "vulture-teachs-special": _variant("vulture", "Drake Vulture Teach's Special"),
     "misc-starfarer-teachs-special": _variant("misc-starfarer", "MISC Starfarer Teach's Special"),
+    # Avenger variants: same AEGS_Avenger.cga and the same ports as the Titan (18.12.2026).
+    "avenger-stalker": _variant("avenger-titan", "Aegis Avenger Stalker"),
+    "avenger-warlock": _variant("avenger-titan", "Aegis Avenger Warlock"),
+    "avenger-titan-renegade": _variant("avenger-titan", "Aegis Avenger Titan Renegade"),
     "c8-pisces": _variant("c8x-pisces-expedition", "Anvil C8 Pisces",
                           drop=("hardpoint_weapon_gun_wing_left", "hardpoint_weapon_gun_wing_right")),
     # Freelancer MIS: two launchers on top of the hull (MISC_Freelancer_MIS.cga, same scale as the base).
