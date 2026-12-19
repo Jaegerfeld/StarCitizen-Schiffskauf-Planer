@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       09.12.2026
+# Geändert:       19.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -440,6 +440,16 @@ def avenger() -> dict:
             (1410, 905), (1385, 960), (1373, 1060), (1385, 1110), (1400, 1122), (1600, 1152), (1628, 1215),
             (1650, 1268), (1720, 1272)]
     return {"viewBox": "23 15 734 917", "outline": _sym(left, cx, ox, oy), "details": [], "circles": []}
+
+
+def m60() -> dict:
+    """Origin M60, silhouette v1 (left half, mirrored at x = 1716), accepted on 19.12.2026."""
+    ox, oy, cx = 1230, 300, 1716
+    left = [(1716, 335), (1700, 338), (1610, 342), (1606, 362), (1690, 372), (1672, 450), (1640, 535),
+            (1600, 570), (1580, 600), (1573, 700), (1570, 800), (1545, 862), (1262, 830), (1256, 870),
+            (1260, 900), (1500, 1072), (1535, 1095), (1562, 1125), (1580, 1170), (1590, 1200), (1585, 1320),
+            (1716, 1320)]
+    return {"viewBox": "6 15 960 1025", "outline": _sym(left, cx, ox, oy), "details": [], "circles": []}
 
 
 #: Ships of the tab, in display order. Keys are slugs of the Star Citizen Wiki API.
@@ -1083,6 +1093,26 @@ SHIPS: dict[str, dict] = {
             "hardpoint_shield_generator_left": {"xy": [252, 619], "col": "L"},
             "hardpoint_shield_generator_right": {"xy": [528, 619], "col": "R"},
             "hardpoint_quantum_drive": {"xy": [390, 679]},
+        },
+    },
+    "m60": {
+        "short": "Origin M60", "sil": m60,
+        "anch": {},
+        # Points from the game data (19.12.2026): hardpoints of orig_m60.cga (5.0.0), 86.6 px/m, nose y = 335,
+        # centre x = 1716. Power plant and coolers share a spot in the data and are drawn 0.45 m apart.
+        "panch": {
+            "hardpoint_weapon_left_wing_outer": {"xy": [149, 685], "pos": "unten"},
+            "hardpoint_weapon_gun_class1_left_wing": {"xy": [209, 711], "pos": "unten"},
+            "hardpoint_weapon_missilerack_left": {"xy": [276, 744], "pos": "unten"},
+            "hardpoint_weapon_missilerack_right": {"xy": [696, 744], "pos": "unten"},
+            "hardpoint_weapon_gun_class1_right_wing": {"xy": [763, 711], "pos": "unten"},
+            "hardpoint_weapon_right_wing_outer": {"xy": [823, 685], "pos": "unten"},
+            "hardpoint_radar": {"xy": [517, 217]},
+            "hardpoint_power_plant": {"xy": [486, 735]},
+            "hardpoint_cooler_left": {"xy": [441, 687], "col": "L"},
+            "hardpoint_cooler_right": {"xy": [531, 687], "col": "R"},
+            "hardpoint_shield_generator": {"xy": [608, 747]},
+            "hardpoint_quantum_drive": {"xy": [486, 630]},
         },
     },
 }
