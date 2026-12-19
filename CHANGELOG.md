@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.36.0] – 2026-12-19
+
+### Hinzugefügt
+- **Komponenten: Origin M60 vorbereitet.** Draufsicht nach eigenem Top-Screenshot, Einbauorte aus der Geometrie der Spieldaten von 5.0, Schiffsbild aus eigener Seitenansicht. Das Star Citizen Wiki führt die M60 noch ohne Steckplätze; sie erscheint im Reiter, sobald das Wiki sie nachträgt (der Planer wird täglich neu gebaut).
+
+### Geändert
+- **Komponenten:** Ein Schiff, für das das Wiki noch keine Steckplätze liefert, bleibt beim Bau außen vor, statt den ganzen Reiter zu verhindern.
+
 ## [1.35.1] – 2026-12-19
 
 ### Geändert

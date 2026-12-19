@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       16.12.2026
+# Geändert:       19.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -712,6 +712,11 @@ def build(use_cache: bool = False) -> dict:
     liveries = paints(use_cache)
     for slug, cfg in SHIPS.items():
         v = get(f"v3/vehicles/{slug}", f"vehicle_{slug}", use_cache)["data"]
+        if not v.get("ports"):
+            # A new ship the Wiki lists without mounts yet (M60 at the start of 5.0): leave it out until the
+            # Wiki has them; the daily build picks it up then.
+            print(f"  Hinweis: {cfg['short']} hat im Wiki noch keine Steckplätze, bleibt vorerst draußen.")
+            continue
         patch = patch or v.get("version")
         sl = slots(v, cfg.get("show_fixed", False))
         for s in sl:

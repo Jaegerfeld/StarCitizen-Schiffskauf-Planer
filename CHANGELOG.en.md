@@ -2,6 +2,14 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versions follow [SemVer](https://semver.org/). German version: [CHANGELOG.md](CHANGELOG.md).
 
+## [1.36.0] – 2026-12-19
+
+### Added
+- **Components: Origin M60 prepared.** Top view from an own top screenshot, mount positions from the geometry in the 5.0 game data, ship picture from an own side view. The Star Citizen Wiki still lists the M60 without slots; it appears in the tab as soon as the wiki adds them (the planner is rebuilt daily).
+
+### Changed
+- **Components:** a ship for which the wiki has no slots yet is left out of the build instead of stopping the whole tab.
+
 ## [1.35.1] – 2026-12-19
 
 ### Changed
