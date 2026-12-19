@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.35.1] – 2026-12-19
+
+### Geändert
+- **Star Citizen 5.0:** Die Laderaum-Berichtigung gilt jetzt für 5.0.0. Starlifter A2 (216 SCU) und MULE (1 SCU) haben in den Spieldaten von 5.0 dieselben Frachtgitter wie vorher, UEX meldet weiter 234 und 2.
+- **Komponenten, „Rechnen mit Qualität“:** Grundwerte aus 5.0. Geändert haben sich die Schildstärke von 62 Schilden und die Zielhilfe-Reichweite von 11 Radaren. Solange die Komponentenliste aus dem Wiki noch 4.10.3 meldet, zeigt der Reiter einen Hinweis.
+
 ## [1.35.0] – 2026-12-18
 
 ### Hinzugefügt

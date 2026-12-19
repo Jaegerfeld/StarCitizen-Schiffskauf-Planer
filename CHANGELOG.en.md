@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versions follow [SemVer](https://semver.org/). German version: [CHANGELOG.md](CHANGELOG.md).
 
+## [1.35.1] – 2026-12-19
+
+### Changed
+- **Star Citizen 5.0:** the cargo correction now applies to 5.0.0. In the 5.0 game data the Starlifter A2 (216 SCU) and the MULE (1 SCU) have the same cargo grids as before; UEX still reports 234 and 2.
+- **Components, “Calculate with quality”:** base values from 5.0. The shield strength of 62 shields and the aim-assist range of 11 radars have changed. While the component list from the wiki still reports 4.10.3, the tab shows a note.
+
 ## [1.35.0] – 2026-12-18
 
 ### Added
