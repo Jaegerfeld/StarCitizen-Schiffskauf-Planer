@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.36.2] – 2026-12-30
+
+### Behoben
+- **Lokaler Bau übersteht einen Ausfall der Wiki-API.** Jeder Bau hebt die Antworten des Wikis im Zwischenspeicher `kp_cache` auf. Ist das Wiki nicht erreichbar, nimmt der Bau den zuletzt aufgehobenen Stand, egal wie alt, und warnt im Bau-Log. Die Zeile „Stand“ im Reiter zeigt dann das Datum dieses Stands. Nach dem ersten Fehlschlag fragt der Bau das Wiki nicht weiter an.
+
 ## [1.36.1] – 2026-12-30
 
 ### Behoben
