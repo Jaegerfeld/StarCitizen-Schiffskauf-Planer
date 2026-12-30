@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       10.11.2026
-# Geändert:       06.12.2026
+# Geändert:       30.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -13,8 +13,9 @@
 #   Per Schalter kommen Leihschiffe mit Tagespreisen dazu.
 #   Reiter „Komponenten“ (Vorschau): Komponenten eigener Schiffe tauschen, Daten
 #   aus der Star-Citizen-Wiki-API (komponenten.py, komponenten_schiffe.py,
-#   Oberfläche in komponenten_seite.py). Ist die Wiki-API beim Bau nicht
-#   erreichbar, entsteht die Seite trotzdem, der Reiter zeigt dann einen Hinweis.
+#   Oberfläche in komponenten_seite.py), bei deren Ausfall aus dem Archiv
+#   scunpacked-data (archiv.py), Kaufpreise direkt von UEX. Fehlen alle Quellen,
+#   nimmt der Reiter den zuletzt veröffentlichten Stand.
 #   Quelle ist die öffentliche UEX-API (Kauf- und Mietpreise je Terminal,
 #   Fahrzeugstammdaten, Terminals, aktueller Spielstand).
 #   Laderaum-Berichtigung: laderaum_spiel.json nennt Schiffe, bei denen die
@@ -361,7 +362,7 @@ def main(argv):
             print(f"WARNUNG: ohne UEX-Zuordnung (nicht in der gemeinsamen Flotte): {', '.join(missing)}",
                   file=sys.stderr)
     except Exception as e:  # noqa: BLE001 - the page must still build without the tab
-        print(f"WARNUNG: Komponentendaten (Wiki-API) nicht verfügbar: {e}", file=sys.stderr)
+        print(f"WARNUNG: Komponentendaten (Wiki-API, Archiv, Zwischenspeicher) nicht verfügbar: {e}", file=sys.stderr)
         # Keep the last published data instead of dropping the tab (Wiki API down on 30.12.2026)
         try:
             kp_data = published_kp()
@@ -499,7 +500,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </details>
     <div class="resultbar" aria-live="polite"><span id="count"></span><button class="btn" id="resetBtn" type="button">{{Filter zurücksetzen|Reset filters}}</button></div>
     <div id="content"></div>
-    <footer>{{This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved. Preise sind Community-Meldungen von|This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved. Prices are community reports from}} <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX</a>, {{Komponenten von der|components from the}} <a href="https://api.star-citizen.wiki" target="_blank" rel="noopener">Star Citizen Wiki API</a>. {{Alle Angaben ohne Gewähr.|No guarantee of accuracy.}} · <a href="https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer/blob/main/QUELLEN.md" target="_blank" rel="noopener">{{alle Quellen|all sources}}</a></footer>
+    <footer>{{This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved. Preise sind Community-Meldungen von|This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved. Prices are community reports from}} <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX</a>, {{Komponenten von der|components from the}} <a href="https://api.star-citizen.wiki" target="_blank" rel="noopener">Star Citizen Wiki API</a> {{(fällt sie aus, aus deren Archiv|(if it is down, from its archive}} <a href="https://github.com/StarCitizenWiki/scunpacked-data" target="_blank" rel="noopener">scunpacked-data</a>). {{Alle Angaben ohne Gewähr.|No guarantee of accuracy.}} · <a href="https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer/blob/main/QUELLEN.md" target="_blank" rel="noopener">{{alle Quellen|all sources}}</a></footer>
   </main>
   <aside class="side" id="wishPanel"><h2>{{Merkliste|Wishlist}}</h2><div id="wish"></div></aside>
 </div>

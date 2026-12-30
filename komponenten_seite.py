@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       16.12.2026
+# Geändert:       30.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -625,7 +625,7 @@ function render(){
   // A second click on the selected card closes the drawer again.
   box.querySelectorAll('.kp-card').forEach(c=>c.addEventListener('click',()=>{if(open&&open.id===c.dataset.id) closeDrawer(); else openDrawer(c.dataset.id);}));
   renderShips();
-  $k('stand').textContent=`· ${T('Spielstand','Game version')} ${KP.patch||'–'} · ${T('Stand','As of')} ${KP.built}`;
+  $k('stand').textContent=`· ${T('Spielstand','Game version')} ${KP.patch||'–'} · ${T('Stand','As of')} ${KP.built}`+(KP.src==='archiv'?` · ${T('Spieldaten diesmal aus dem Archiv scunpacked-data, die Wiki-API war beim Bau nicht erreichbar','game data taken from the archive scunpacked-data this time, the Wiki API was down at build time')}`:'')+(KP.prices==='wiki'?` · ${T('Kaufpreise über die Wiki-API, UEX war beim Bau nicht erreichbar','prices via the Wiki API, UEX was down at build time')}`:'');
   renderSpec(); renderSum(); renderShop(); renderMerk(); requestAnimationFrame(wires); highlight();
 }
 

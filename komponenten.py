@@ -10,7 +10,10 @@
 #   Daten für den Reiter „Komponenten“: Steckplätze der Schiffe aus
 #   komponenten_schiffe.py, alle passenden Komponenten (Typ und Größe) mit
 #   wenigen Kennwerten und allen UEX-Kauforten. Quelle ist die Star-Citizen-
-#   Wiki-API (Spieldaten des Live-Patches, enthält die UEX-Preise je Händler).
+#   Wiki-API (Spieldaten des Live-Patches). Antwortet sie nicht, nimmt der Bau
+#   dieselben Spieldaten aus dem Archiv dahinter (archiv.py, scunpacked-data),
+#   erst danach den alten Zwischenspeicher. Kaufpreise und Läden holt er direkt
+#   von UEX (items_prices_all, terminals); fällt UEX aus, die der Wiki-API.
 #   Bewusst schlank gegenüber erkul: höchstens drei Kennwerte je Teil, Unter-
 #   plätze in Türmen und Raketenracks je Art und Größe zusammengefasst.
 #   Energiebilanz und Kennwerte aus dem Energienetz (resource_network), nicht
@@ -31,6 +34,7 @@ import time
 import urllib.parse
 import urllib.request
 
+import archiv
 from komponenten_schiffe import SHIPS
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -43,8 +47,12 @@ SPECIAL = HERE / "sonderfassungen.json"
 #: Effect of material quality on crafted parts, from the game data; built in the Bauplan-Planer repo
 #: (werkzeuge/spieldaten/qualitaet_bauen.py) and copied here with every patch.
 QUALITY = HERE / "qualitaet_spiel.json"
-#: Local cache (gitignored): every API answer, read by ``--cache`` builds and when the API is down.
+#: Local cache (gitignored): every API answer, read by ``--cache`` builds and when API and archive are down.
 CACHE = HERE / "kp_cache"
+#: Slug -> (class name, Wiki name) of every ship, for the archive fallback (CI has no cache to look them up).
+ARCHIVE_SHIPS: dict = json.loads((HERE / "archiv_schiffe.json").read_text(encoding="utf-8"))
+#: UEX API (item prices and terminals, the same data the Wiki API imports).
+UEX = "https://api.uexcorp.space/2.0"
 
 #: Component types and their card labels (DE, EN).
 TYPES = {
@@ -89,13 +97,18 @@ SEEK = {"Infrared": "IR", "Electromagnetic": "EM", "CrossSection": "CS"}
 API_DOWN: Exception | None = None
 #: Cache files read in place of the API during this build (for the summary in ``build``).
 STALE: list[pathlib.Path] = []
+#: Requests of this build answered by the API and by the archive.
+COUNT = {"api": 0, "archiv": 0}
+#: UEX purchase offers by item UUID (``uuid``) and, for rows without one, by item name (``name``); None if UEX failed.
+UEX_SHOPS: dict | None = None
 
 
 def get(path: str, name: str, use_cache: bool) -> dict:
     """Fetch one API resource, optionally from the local cache (valid one day).
 
     Every successful answer is kept in ``CACHE``. If the API cannot be reached or answers
-    with something that is not JSON, the last kept answer is used instead, however old.
+    with something that is not JSON, the archive behind it answers (:mod:`archiv`); if that
+    fails too, the last kept answer is used, however old. Archive answers are never cached.
 
     Args:
         path: Path below ``API`` including the query string.
@@ -106,7 +119,7 @@ def get(path: str, name: str, use_cache: bool) -> dict:
         The decoded JSON response.
 
     Raises:
-        OSError, ValueError: If the API fails and there is no kept answer for this request.
+        OSError, ValueError: If API and archive fail and there is no kept answer for this request.
     """
     global API_DOWN
     f = CACHE / f"{name.replace(':', '_')}.json"
@@ -121,11 +134,18 @@ def get(path: str, name: str, use_cache: bool) -> dict:
     except (OSError, ValueError) as e:
         if API_DOWN is None:
             API_DOWN = e
-            print(f"  Warnung: Wiki-API nicht erreichbar ({e}), weiche auf den letzten Zwischenspeicher aus.")
+            print(f"  Warnung: Wiki-API nicht erreichbar ({e}), weiche auf das Archiv scunpacked-data aus.")
+        try:
+            data = archiv.answer(path, ARCHIVE_SHIPS)
+            COUNT["archiv"] += 1
+            return data
+        except (OSError, ValueError, KeyError) as a:
+            print(f"  Warnung: Archiv liefert {path} nicht ({a!r}), nehme den letzten Zwischenspeicher.")
         if not f.exists():
             raise
         STALE.append(f)
         return json.loads(f.read_text(encoding="utf-8"))
+    COUNT["api"] += 1
     CACHE.mkdir(exist_ok=True)
     f.write_text(json.dumps(data), encoding="utf-8")
     return data
@@ -376,26 +396,92 @@ def stats(it: dict) -> dict:
     return table[t]() if t in table else {}
 
 
+def uex_load(use_cache: bool) -> dict | None:
+    """Item purchase offers straight from UEX, by item UUID and by item name.
+
+    UEX lists every price report with the terminal; the terminal gives the place (UEX
+    ``displayname``) and the star system. Rows without an item UUID are kept by name, as the
+    Wiki API matches them by name too.
+
+    Args:
+        use_cache: Read the cached copy if it is younger than one day.
+
+    Returns:
+        ``{"uuid": {uuid: [offer, ...]}, "name": {name: [...]}, "date": "YYYY-MM-DD"}``, or None
+        if UEX cannot be reached and there is no cached copy (shops then come from the Wiki API).
+    """
+    f = CACHE / "uex_items_prices.json"
+    try:
+        if use_cache and f.exists() and time.time() - f.stat().st_mtime < 86400:
+            raw = json.loads(f.read_text(encoding="utf-8"))
+        else:
+            raw = {}
+            for ep in ("items_prices_all", "terminals"):
+                req = urllib.request.Request(f"{UEX}/{ep}", headers=UA)
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    raw[ep] = json.load(r)["data"]
+            if len(raw["items_prices_all"]) < 1000 or not raw["terminals"]:
+                raise ValueError("UEX: zu wenige Preise oder keine Terminals")
+            CACHE.mkdir(exist_ok=True)
+            f.write_text(json.dumps(raw), encoding="utf-8")
+    except (OSError, ValueError, KeyError) as e:
+        if not f.exists():
+            print(f"  Warnung: UEX-Preise nicht erreichbar ({e!r}), nehme die Preise der Wiki-API.")
+            return None
+        print(f"  Warnung: UEX-Preise nicht erreichbar ({e!r}), nehme den letzten Zwischenspeicher.")
+        raw = json.loads(f.read_text(encoding="utf-8"))
+    term = {t["id"]: t for t in raw["terminals"]}
+    out: dict = {"uuid": {}, "name": {}}
+    newest = 0
+    for p in raw["items_prices_all"]:
+        t = term.get(p.get("id_terminal")) or {}
+        name, price = t.get("name") or p.get("terminal_name"), p.get("price_buy") or 0
+        if not (price > 0 and name):
+            continue
+        when = p.get("date_modified") or 0
+        newest = max(newest, when)
+        offer = {"price": price, "shop": name, "place": t.get("displayname") or name.rsplit(" - ", 1)[-1],
+                 "sys": t.get("star_system_name"), "date": time.strftime("%Y-%m-%d", time.gmtime(when)) if when else ""}
+        uid = (p.get("item_uuid") or "").lower()
+        key, val = ("uuid", uid) if uid else ("name", p.get("item_name") or "")
+        out[key].setdefault(val, []).append(offer)
+    out["date"] = time.strftime("%Y-%m-%d", time.gmtime(newest)) if newest else None
+    return out
+
+
+def _cheapest(offers) -> list[dict]:
+    """One offer per shop (its lowest price), cheapest first (ties alphabetical)."""
+    out: dict[str, dict] = {}
+    for o in offers:
+        if o["shop"] not in out or o["price"] < out[o["shop"]]["price"]:
+            out[o["shop"]] = o
+    return sorted(out.values(), key=lambda s: (s["price"], s["shop"]))
+
+
 def shops(it: dict) -> list[dict]:
     """All UEX purchase offers of an item, cheapest first (ties alphabetical).
 
+    Straight from UEX (:func:`uex_load`) when that worked in this build, otherwise from the
+    ``uex_prices`` the Wiki API attaches to its item records.
+
     Args:
-        it: Item record of the Wiki API (with ``uex_prices``).
+        it: Item record of the Wiki API or the archive.
 
     Returns:
         Offers with price, shop, place of the shop (station, city or outpost), star system
         and date of the last price report.
     """
-    out: dict = {}
+    if UEX_SHOPS is not None:
+        offers = UEX_SHOPS["uuid"].get((it.get("uuid") or "").lower()) or UEX_SHOPS["name"].get(it.get("name") or "")
+        return _cheapest(offers or [])
+    offers = []
     for p in (it.get("uex_prices") or {}).get("purchase") or []:
-        price, name = p.get("price_buy") or 0, p.get("terminal_name")
-        if price > 0 and name and (name not in out or price < out[name]["price"]):
-            loc = p.get("starmap_location") or {}
-            out[name] = {"price": price, "shop": name,
-                         "place": loc.get("name") or name.rsplit(" - ", 1)[-1],
-                         "sys": loc.get("star_system_name"),
-                         "date": (p.get("date_updated") or "")[:10]}
-    return sorted(out.values(), key=lambda s: (s["price"], s["shop"]))
+        loc = p.get("starmap_location") or {}
+        name = p.get("terminal_name")
+        if (p.get("price_buy") or 0) > 0 and name:
+            offers.append({"price": p["price_buy"], "shop": name, "place": loc.get("name") or name.rsplit(" - ", 1)[-1],
+                           "sys": loc.get("star_system_name"), "date": (p.get("date_updated") or "")[:10]})
+    return _cheapest(offers)
 
 
 def entry(it: dict) -> dict:
@@ -724,13 +810,19 @@ def quality(cat: dict, patch: str | None) -> dict | None:
 
 
 def built_date() -> str:
-    """Date for the tab's "Stand" line: today, or the oldest cached answer used in place of the API.
+    """Date for the tab's "Stand" line: today, the archive's date, or the oldest cached answer used.
 
     Returns:
         The date as ``DD.MM.YYYY``.
     """
+    old = None
+    if COUNT["archiv"] and archiv.STATE.get("date"):
+        y, m, d = archiv.STATE["date"].split("-")
+        old = f"{d}.{m}.{y}"
+        print(f"  Warnung: {COUNT['archiv']} Abfragen aus dem Archiv scunpacked-data statt der Wiki-API "
+              f"(Stand {old}, {archiv.STATE['version']}); deutsche Schiffsbeschreibungen fehlen dort.")
     if not STALE:
-        return time.strftime("%d.%m.%Y")
+        return old or time.strftime("%d.%m.%Y")
     old = time.strftime("%d.%m.%Y", time.localtime(min(x.stat().st_mtime for x in STALE)))
     print(f"  Warnung: {len(STALE)} Abfragen aus dem Zwischenspeicher statt der Wiki-API, ältester Stand {old}.")
     return old
@@ -739,6 +831,9 @@ def built_date() -> str:
 def build(use_cache: bool = False) -> dict:
     """Build the data of the components tab for all ships.
 
+    Prices come straight from UEX. If the Wiki API stops answering in the middle of the
+    build, the whole build runs again from the archive, so one build never mixes the sources.
+
     Args:
         use_cache: Use the local cache (development); CI always fetches fresh.
 
@@ -746,9 +841,24 @@ def build(use_cache: bool = False) -> dict:
         ``{"ships": [...], "catalog": {...}, "types": TYPES, "patch": ..., "built": ...}``.
 
     Raises:
-        OSError, ValueError: If the Wiki API is unreachable or answers unexpectedly; the
-            caller builds the page without the tab in that case.
+        OSError, ValueError: If the Wiki API, the archive and the cache all fail; the caller
+            then builds the page without the tab (or with the published copy).
     """
+    global UEX_SHOPS
+    UEX_SHOPS = uex_load(use_cache)
+    COUNT.update(api=0, archiv=0)
+    STALE.clear()
+    data = _build(use_cache)
+    if API_DOWN is not None and COUNT["api"]:
+        print(f"  Hinweis: Die Wiki-API fiel nach {COUNT['api']} Antworten aus, baue alles noch einmal aus dem Archiv.")
+        COUNT.update(api=0, archiv=0)
+        STALE.clear()
+        data = _build(False)  # not the cache either: it holds the API answers of the first pass
+    return data
+
+
+def _build(use_cache: bool) -> dict:
+    """One pass of :func:`build` with the sources as they answer."""
     ships, cat, patch, blades = [], {}, None, {}
     liveries = paints(use_cache)
     for slug, cfg in SHIPS.items():
@@ -810,4 +920,5 @@ def build(use_cache: bool = False) -> dict:
             for g in it["sub"]:
                 add_sizes(g, cat, use_cache)
     return {"ships": ships, "catalog": cat, "types": TYPES, "patch": patch, "q": quality(cat, patch),
-            "built": built_date()}
+            "built": built_date(), "src": "archiv" if COUNT["archiv"] else "cache" if STALE else "wiki",
+            "prices": "uex" if UEX_SHOPS is not None else "wiki"}

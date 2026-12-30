@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.37.0] – 2026-12-30
+
+### Hinzugefügt
+- **Komponenten auch ohne Wiki-API.** Antwortet das Star Citizen Wiki nicht, nimmt der Bau dieselben Spieldaten aus dem Archiv, aus dem sich das Wiki selbst füllt ([scunpacked-data](https://github.com/StarCitizenWiki/scunpacked-data) auf GitHub). Das wirkt auch im täglichen Bau auf GitHub, wo es keinen Zwischenspeicher gibt. Im Probelauf mit gesperrtem Wiki stimmten 1.254 von 1.256 Katalogeinträgen und alle 48 Schiffe mit dem Bau aus dem Wiki überein; zwei Kanonen weichen um 1 DPS ab. Es fehlen dann die deutschen Schiffsbeschreibungen (die Seite zeigt die englische aus dem Spiel). Die Zeile „Stand“ nennt das Datum des Archivs.
+- **Kaufpreise der Komponenten direkt von UEX.** Bisher kamen sie über das Wiki, jetzt fragt der Bau UEX selbst; nur wenn UEX nicht antwortet, nimmt er die Preise des Wikis. Gleiche Preise wie bisher, aber neuere Meldedaten, Orte in der Schreibweise von UEX (zum Beispiel „Area 18“ statt „Area18“) und nur Läden, die UEX aktuell führt.
+
 ## [1.36.3] – 2026-12-30
 
 ### Behoben
