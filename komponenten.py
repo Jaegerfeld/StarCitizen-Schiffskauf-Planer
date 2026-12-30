@@ -275,9 +275,14 @@ def _mounts_text(it: dict) -> str | None:
 
 
 def _weapon(it: dict, use: float | None) -> dict:
-    """Damage per second, alpha damage (one shot), range and power draw of a gun."""
+    """Damage per second, alpha damage (one shot), range and power draw of a gun.
+
+    ``damages`` holds the damage of one projectile; scatter guns fire several pellets per shot
+    (``pellets_per_shot`` of the first fire mode), so alpha and DPS count all of them.
+    """
     w = it.get("vehicle_weapon") or {}
-    dmg = sum(d.get("damage") or 0 for d in (w.get("damages") or [])) or w.get("damage_per_shot") or 0
+    pellets = ((w.get("modes") or [{}])[0] or {}).get("pellets_per_shot") or 1
+    dmg = sum(d.get("damage") or 0 for d in (w.get("damages") or [])) * pellets or w.get("damage_per_shot") or 0
     rpm = w.get("rpm") or 0
     return {"dps": round(dmg * rpm / 60) if dmg and rpm else None,
             "alpha": round(dmg, 1) if dmg else None, "range": w.get("range"), "pwr": use}

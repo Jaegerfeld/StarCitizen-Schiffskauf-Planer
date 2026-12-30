@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.36.3] – 2026-12-30
+
+### Behoben
+- **Schrotwaffen zeigen Alpha und DPS je Schuss.** Bisher stand dort der Schaden einer einzelnen Kugel, bei 8 Kugeln also ein Achtel, zum Beispiel 154 statt 1.235 Alpha bei der Dominance-1 Scattergun. Betroffen sind die 13 Schrotwaffen mit mehreren Kugeln je Schuss; die DPS entsprechen jetzt dem Wert des Feuermodus im Spiel. Andere Waffen ändern sich nicht.
+
 ## [1.36.2] – 2026-12-30
 
 ### Behoben
