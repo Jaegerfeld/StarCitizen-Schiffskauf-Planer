@@ -57,6 +57,10 @@ HERE = pathlib.Path(__file__).resolve().parent
 OUT_HTML = HERE / "SC_Schiffskauf_Planer.html"
 #: Same data as the page; fetched by the in-app refresh button.
 OUT_JSON = HERE / "data.json"
+#: Component planner data of this build; published next to the page, so that later builds can fall back to it.
+OUT_KP = HERE / "komponenten.json"
+#: Published component planner data of the last good build (fallback when the Wiki API is down, 30.12.2026).
+KP_URL = "https://jaegerfeld.github.io/StarCitizen-Schiffskauf-Planer/komponenten.json"
 #: Hand-kept cargo corrections confirmed by game data and FleetYards.net.
 GAME_CARGO = HERE / "laderaum_spiel.json"
 #: Raw UEX data for offline development (--cache).
@@ -313,6 +317,24 @@ def fill_header(html):
     return html.replace("<!--FH_DIALOG-->", ce.whats_new(TOOL, VERSION, HERE))
 
 
+def published_kp() -> dict:
+    """Component planner data of the last good build, as published on GitHub Pages.
+
+    Returns:
+        The data (ships already matched to UEX), as written to ``komponenten.json``.
+
+    Raises:
+        OSError, ValueError: If the file cannot be fetched or holds no ships.
+    """
+    req = urllib.request.Request(f"{KP_URL}?t={int(datetime.now(timezone.utc).timestamp())}",
+                                 headers={"User-Agent": "Mozilla/5.0 sc-schiffskauf"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    if not isinstance(data, dict) or not data.get("ships"):
+        raise ValueError("veröffentlichte komponenten.json ohne Schiffe")
+    return data
+
+
 def main(argv):
     """Fetch the data and write the page and data.json.
 
@@ -340,7 +362,15 @@ def main(argv):
                   file=sys.stderr)
     except Exception as e:  # noqa: BLE001 - the page must still build without the tab
         print(f"WARNUNG: Komponentendaten (Wiki-API) nicht verfügbar: {e}", file=sys.stderr)
-        kp_data = None
+        # Keep the last published data instead of dropping the tab (Wiki API down on 30.12.2026)
+        try:
+            kp_data = published_kp()
+            print(f"  Nehme den zuletzt veröffentlichten Stand vom {kp_data.get('built') or '?'}.", file=sys.stderr)
+        except Exception as e2:  # noqa: BLE001
+            print(f"WARNUNG: auch kein veröffentlichter Stand ({e2}); der Reiter entfällt.", file=sys.stderr)
+            kp_data = None
+    if kp_data:
+        OUT_KP.write_text(json.dumps(kp_data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     kp_json = json.dumps(kp_data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = fill_header(bilingual(HTML_TEMPLATE))
     html = (html.replace("/*KP_CSS*/", KP_CSS).replace("<!--KP_PANEL-->", KP_HTML)

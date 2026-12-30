@@ -2,6 +2,11 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versions follow [SemVer](https://semver.org/). German version: [CHANGELOG.md](CHANGELOG.md).
 
+## [1.36.1] – 2026-12-30
+
+### Fixed
+- **The “Components” tab no longer disappears when the Star Citizen Wiki is down.** On 30 Dec the Wiki API was unreachable and the daily build left the tab out. Now every build also publishes the component data as `komponenten.json`; if the Wiki is down, the next build takes that data (the “As of” line in the tab shows its date). Only if that is missing too does the tab drop out as before.
+
 ## [1.36.0] – 2026-12-19
 
 ### Added
