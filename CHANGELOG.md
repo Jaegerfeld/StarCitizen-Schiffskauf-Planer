@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.0.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.36.1] – 2026-12-30
+
+### Behoben
+- **Reiter „Komponenten“ verschwindet nicht mehr, wenn das Star Citizen Wiki ausfällt.** Am 30.12. war die Wiki-API nicht erreichbar, der tägliche Bau ließ den Reiter weg. Jetzt veröffentlicht jeder Bau die Komponentendaten zusätzlich als `komponenten.json`; fällt das Wiki aus, nimmt der nächste Bau diesen Stand (die Zeile „Stand“ im Reiter zeigt sein Datum). Erst wenn es auch den nicht gibt, entfällt der Reiter wie bisher.
+
 ## [1.36.0] – 2026-12-19
 
 ### Hinzugefügt

@@ -37,6 +37,7 @@ jobs:
           cp SC_Schiffskauf_Planer.html _site/app.html
           cp weiterleitung.html _site/index.html
           cp data.json _site/data.json
+          if [ -f komponenten.json ]; then cp komponenten.json _site/komponenten.json; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

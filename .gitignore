@@ -14,5 +14,6 @@ Thumbs.db
 # Pages-Build und lokaler Datencache
 _site/
 data.json
+komponenten.json
 uex_cache.json
 kp_cache/
