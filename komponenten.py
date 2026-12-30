@@ -3,7 +3,7 @@
 # Repository:     https://github.com/Jaegerfeld/StarCitizen-Schiffskauf-Planer
 # KI-Unterstützung: Erstellt mit Unterstützung von Claude (Anthropic)
 # Erstellt:       16.11.2026
-# Geändert:       19.12.2026
+# Geändert:       30.12.2026
 # Lizenz:         BSD-3-Clause (siehe LICENSE)
 #
 # Fachliche Funktion:
@@ -43,7 +43,7 @@ SPECIAL = HERE / "sonderfassungen.json"
 #: Effect of material quality on crafted parts, from the game data; built in the Bauplan-Planer repo
 #: (werkzeuge/spieldaten/qualitaet_bauen.py) and copied here with every patch.
 QUALITY = HERE / "qualitaet_spiel.json"
-#: Local cache for ``--cache`` builds (gitignored).
+#: Local cache (gitignored): every API answer, read by ``--cache`` builds and when the API is down.
 CACHE = HERE / "kp_cache"
 
 #: Component types and their card labels (DE, EN).
@@ -85,8 +85,17 @@ NAMES = {"afe85dfc-155c-40f0-87f5-8c26cc41fc37": "Rotodome (Hornet Tracker Mk II
 SEEK = {"Infrared": "IR", "Electromagnetic": "EM", "CrossSection": "CS"}
 
 
+#: Set after the first failed request of a build: the API is down, so the rest is read from the cache.
+API_DOWN: Exception | None = None
+#: Cache files read in place of the API during this build (for the summary in ``build``).
+STALE: list[pathlib.Path] = []
+
+
 def get(path: str, name: str, use_cache: bool) -> dict:
     """Fetch one API resource, optionally from the local cache (valid one day).
+
+    Every successful answer is kept in ``CACHE``. If the API cannot be reached or answers
+    with something that is not JSON, the last kept answer is used instead, however old.
 
     Args:
         path: Path below ``API`` including the query string.
@@ -95,16 +104,30 @@ def get(path: str, name: str, use_cache: bool) -> dict:
 
     Returns:
         The decoded JSON response.
+
+    Raises:
+        OSError, ValueError: If the API fails and there is no kept answer for this request.
     """
+    global API_DOWN
     f = CACHE / f"{name.replace(':', '_')}.json"
     if use_cache and f.exists() and time.time() - f.stat().st_mtime < 86400:
         return json.loads(f.read_text(encoding="utf-8"))
-    req = urllib.request.Request(f"{API}/{path}", headers=UA)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        data = json.load(r)
-    if use_cache:
-        CACHE.mkdir(exist_ok=True)
-        f.write_text(json.dumps(data), encoding="utf-8")
+    try:
+        if API_DOWN:
+            raise API_DOWN
+        req = urllib.request.Request(f"{API}/{path}", headers=UA)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = json.load(r)
+    except (OSError, ValueError) as e:
+        if API_DOWN is None:
+            API_DOWN = e
+            print(f"  Warnung: Wiki-API nicht erreichbar ({e}), weiche auf den letzten Zwischenspeicher aus.")
+        if not f.exists():
+            raise
+        STALE.append(f)
+        return json.loads(f.read_text(encoding="utf-8"))
+    CACHE.mkdir(exist_ok=True)
+    f.write_text(json.dumps(data), encoding="utf-8")
     return data
 
 
@@ -695,6 +718,19 @@ def quality(cat: dict, patch: str | None) -> dict | None:
     return {"patch": q["patch"], "muster": q["muster"], "teile": {u: t[:2] for u, t in q["teile"].items() if u in known}}
 
 
+def built_date() -> str:
+    """Date for the tab's "Stand" line: today, or the oldest cached answer used in place of the API.
+
+    Returns:
+        The date as ``DD.MM.YYYY``.
+    """
+    if not STALE:
+        return time.strftime("%d.%m.%Y")
+    old = time.strftime("%d.%m.%Y", time.localtime(min(x.stat().st_mtime for x in STALE)))
+    print(f"  Warnung: {len(STALE)} Abfragen aus dem Zwischenspeicher statt der Wiki-API, ältester Stand {old}.")
+    return old
+
+
 def build(use_cache: bool = False) -> dict:
     """Build the data of the components tab for all ships.
 
@@ -769,4 +805,4 @@ def build(use_cache: bool = False) -> dict:
             for g in it["sub"]:
                 add_sizes(g, cat, use_cache)
     return {"ships": ships, "catalog": cat, "types": TYPES, "patch": patch, "q": quality(cat, patch),
-            "built": time.strftime("%d.%m.%Y")}
+            "built": built_date()}

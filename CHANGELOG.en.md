@@ -2,6 +2,11 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versions follow [SemVer](https://semver.org/). German version: [CHANGELOG.md](CHANGELOG.md).
 
+## [1.36.2] – 2026-12-30
+
+### Fixed
+- **A local build survives a Wiki API outage.** Every build keeps the Wiki's answers in the cache `kp_cache`. If the Wiki is unreachable, the build takes the last kept answers, however old, and warns in the build log. The tab's “As of” line then shows the date of that data. After the first failed request the build stops asking the Wiki.
+
 ## [1.36.1] – 2026-12-30
 
 ### Fixed
