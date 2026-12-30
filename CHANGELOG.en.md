@@ -2,6 +2,11 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), versions follow [SemVer](https://semver.org/). German version: [CHANGELOG.md](CHANGELOG.md).
 
+## [1.36.3] – 2026-12-30
+
+### Fixed
+- **Scatter guns show alpha and DPS per shot.** Until now the value was the damage of a single pellet, an eighth with 8 pellets, for example 154 instead of 1,235 alpha on the Dominance-1 Scattergun. This affects the 13 scatter guns that fire several pellets per shot; their DPS now match the fire mode value in the game. Other weapons are unchanged.
+
 ## [1.36.2] – 2026-12-30
 
 ### Fixed
